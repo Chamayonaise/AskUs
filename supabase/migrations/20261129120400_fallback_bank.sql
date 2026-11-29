@@ -1,0 +1,47 @@
+-- Phase 2 : banque de questions de secours (« Question surprise »).
+-- Utilisée quand personne n'a programmé de question pour le jour (assign_daily_question).
+-- Contenu de départ, modifiable ensuite par l'admin (phase 7).
+
+insert into public.questions (text, kind, is_fallback) values
+  -- Une personne
+  ('Qui est le plus susceptible d''oublier ses clés et de rester enfermé dehors ?', 'single', true),
+  ('Qui est le plus susceptible de finir le dernier yaourt sans prévenir ?', 'single', true),
+  ('Qui est le plus susceptible de devenir célèbre ?', 'single', true),
+  ('Qui est le plus susceptible de rater son train / avion ?', 'single', true),
+  ('Qui est le plus susceptible de survivre à une apocalypse zombie ?', 'single', true),
+  ('Qui est le plus susceptible de pleurer devant un dessin animé ?', 'single', true),
+  ('Qui est le plus susceptible de lancer une soirée improvisée un mardi soir ?', 'single', true),
+  ('Qui est le plus susceptible de laisser traîner sa vaisselle trois jours ?', 'single', true),
+  ('Qui est le plus susceptible de répondre à un message deux semaines plus tard ?', 'single', true),
+  ('Qui est le plus susceptible de se perdre avec un GPS ?', 'single', true),
+  ('Qui est le plus susceptible de gagner à un jeu télé ?', 'single', true),
+  ('Qui est le plus susceptible de partir vivre à l''autre bout du monde sur un coup de tête ?', 'single', true),
+  ('Qui est le plus susceptible de s''endormir en pleine soirée ?', 'single', true),
+  ('Qui est le plus susceptible d''adopter un animal sans demander l''avis des autres ?', 'single', true),
+  ('Qui est le plus susceptible de dépenser tout son salaire en un week-end ?', 'single', true),
+  ('Qui est le plus susceptible de connaître tous les potins avant tout le monde ?', 'single', true),
+  ('Qui est le plus susceptible d''arriver en retard à son propre mariage ?', 'single', true),
+  ('Qui est le plus susceptible de cuisiner un plat immangeable avec fierté ?', 'single', true),
+  ('Qui est le plus susceptible de devenir président(e) ?', 'single', true),
+  ('Qui est le plus susceptible de chanter faux et fort sous la douche ?', 'single', true),
+  ('Qui est le plus susceptible de commander à manger alors que le frigo est plein ?', 'single', true),
+  ('Qui est le plus susceptible de se faire arnaquer par un vendeur de rue ?', 'single', true),
+  ('Qui est le plus susceptible d''écrire un livre ?', 'single', true),
+  ('Qui est le plus susceptible de tomber amoureux en vacances ?', 'single', true),
+  ('Qui est le plus susceptible de faire une sieste de quatre heures ?', 'single', true),
+  ('Qui est le plus susceptible de se lancer dans un défi sportif absurde ?', 'single', true),
+  ('Qui est le plus susceptible de garder un secret toute sa vie ?', 'single', true),
+  ('Qui est le plus susceptible de devenir millionnaire ?', 'single', true),
+  ('Qui est le plus susceptible de casser quelque chose dans l''appart cette semaine ?', 'single', true),
+  ('Qui est le plus susceptible de parler à ses plantes ?', 'single', true),
+  -- Un binôme libre
+  ('Quel binôme serait le plus susceptible de monter une start-up ensemble ?', 'pair_free', true),
+  ('Quel binôme survivrait le mieux sur une île déserte ?', 'pair_free', true),
+  ('Quel binôme ferait le pire duo de cuisine ?', 'pair_free', true),
+  ('Quel binôme serait le plus susceptible de se perdre en randonnée ?', 'pair_free', true),
+  ('Quel binôme gagnerait un concours de karaoké ?', 'pair_free', true),
+  ('Quel binôme serait le plus susceptible de se faire virer d''un musée ?', 'pair_free', true),
+  ('Quel binôme ferait le meilleur road trip ?', 'pair_free', true),
+  ('Quel binôme serait le plus susceptible de rester bloqué dans un escape game ?', 'pair_free', true),
+  ('Quel binôme ouvrirait le meilleur restaurant ?', 'pair_free', true),
+  ('Quel binôme serait le plus susceptible de se disputer pour la télécommande ?', 'pair_free', true);

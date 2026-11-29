@@ -22,8 +22,9 @@
     "db:status": "supabase status",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "db:lint": "supabase db lint --fail-on error",
-    "db:types": "supabase gen types typescript --local --schema public > src/lib/database.types.ts",
+    "db:lint": "supabase db lint --schema public,private --fail-on error",
+    "db:advisors": "supabase db advisors --level info --fail-on warn",
+    "db:types": "supabase gen types typescript --local --schema public > src/lib/database.types.ts && prettier --write --log-level warn src/lib/database.types.ts",
     "db:new": "supabase migration new"
   },
   "dependencies": {

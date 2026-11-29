@@ -46,6 +46,8 @@ jobs:
         run: npx supabase db start
       - name: Lint SQL (plpgsql_check)
         run: npm run db:lint
+      - name: Advisors Supabase (sécurité, performance)
+        run: npm run db:advisors
       - name: Tests pgTAP
         run: npm run db:test
       - name: Types TypeScript à jour avec le schéma

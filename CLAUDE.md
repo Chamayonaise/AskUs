@@ -43,8 +43,9 @@ npx vitest run -t "nom du test"      # un seul test
 npm run db:start       # stack Supabase locale (Docker) ; affiche URL et clé publishable
 npm run db:new <nom>   # nouvelle migration dans supabase/migrations
 npm run db:reset       # rejoue toutes les migrations + seed.sql
-npm run db:test        # tests pgTAP (supabase/tests)
-npm run db:lint        # plpgsql_check
+npm run db:test        # tests pgTAP (supabase/tests/database/*.test.sql)
+npm run db:lint        # plpgsql_check (schémas public et private)
+npm run db:advisors    # advisors Supabase sécurité + performance (échoue dès un warning)
 npm run db:types       # regénère src/lib/database.types.ts (après chaque migration)
 ```
 
@@ -58,8 +59,16 @@ La CI (`.github/workflows/ci.yml`) lance tout cela et échoue si `database.types
 - Variables d'environnement front validées par Zod dans `src/lib/env.ts` ; la clé utilisée est la **clé publishable** (`sb_publishable_…`), pas l'ancienne clé anon.
 - Alias d'import `@/` → `src/`.
 
+## Base de données : conventions
+
+- **Fonctions internes dans le schéma `private`** (non exposé par l'API) : helpers RLS (`private.current_member_id()`, `private.today_paris()`, `private.has_voted()`, `private.is_admin()`), triggers, hook d'auth, tâches planifiées. Le schéma `public` ne contient que les tables et les RPC destinées au front.
+- **Toute fonction `security definer` a `set search_path = ''`** et qualifie tout (`public.members`, `private.today_paris()`, `pg_catalog.now()`). Conséquence : ne pas utiliser de type ou d'opérateur d'extension non qualifié (c'est pour ça que l'email est en `text` minuscule et pas en `citext`).
+- **Erreurs des RPC** : `raise exception '<clé_stable>' using errcode = '...'`. Les clés existantes et leurs codes sont listés dans `ARCHITECTURE.md` §5.4 ; le front les traduit. En ajouter une = mettre à jour ce tableau.
+- **Tests pgTAP** : chaque fichier `supabase/tests/database/NNN_*.test.sql` commence par `begin; \ir ../fixtures/setup.psql` et finit par `rollback;`. Le fixture crée des personnages (alice admin, bob, chloe, david jamais connecté, mallory compte non membre) et des questions relatives à aujourd'hui (`past2`, `past1`, `today`, `fixed`, `future`). Helpers : `tests.login_as('bob')`, `tests.login_anon()`, `tests.logout()` (retour à postgres, sans RLS), `tests.m('bob')`, `tests.q('today')`, `tests.pair('alice+bob')`. Toute nouvelle règle d'accès doit avoir un test qui échoue si on retire la règle.
+- `seed.sql` = données de dev **locales** uniquement (6 membres `@askus.local`, quelques jours d'historique). En local, on peut s'inscrire avec un de ces emails : le hook l'accepte et lie le compte. La banque de secours, elle, est dans une migration (présente en prod).
+
 ## État du projet
 
-Phase 1 (fondations) terminée : squelette front, stack Supabase locale, migration baseline des droits, CI. Prochaine étape : phase 2, schéma et sécurité (`ARCHITECTURE.md` §13).
+Phases 1 (fondations) et 2 (schéma et sécurité) terminées : tables, RLS, RPC, hook de liste blanche, banque de secours, 107 tests pgTAP. Prochaine étape : phase 3, authentification Google côté front (`ARCHITECTURE.md` §13).
 
-Le projet Supabase de prod existe déjà (ref `xpdhttthhbnmedkkepyv`, accessible via le MCP Supabase), mais n'est pas encore lié au repo ni migré. **Ne jamais y appliquer de migration via le MCP** : la prod ne reçoit que les migrations du repo, via `supabase db push` (§11).
+Le projet Supabase de prod existe déjà (ref `xpdhttthhbnmedkkepyv`, accessible via le MCP Supabase), mais n'est pas encore lié au repo ni migré. **Ne jamais y appliquer de migration via le MCP** : la prod ne reçoit que les migrations du repo, via `supabase db push` (§11). Une fois migrée, il faudra aussi activer le hook `private.before_user_created_hook` dans le Dashboard (Authentication → Hooks).

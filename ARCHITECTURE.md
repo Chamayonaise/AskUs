@@ -77,66 +77,21 @@
 
 ## 4. Modèle de données
 
-```sql
--- Membres du groupe = liste blanche + candidats possibles
-create table members (
-  id           uuid primary key default gen_random_uuid(),
-  user_id      uuid unique references auth.users on delete set null, -- lié à la 1re connexion
-  email        citext unique not null,
-  display_name text not null,
-  avatar_url   text,
-  is_admin     boolean not null default false,
-  created_at   timestamptz not null default now()
-);
+> **Le SQL de référence est dans `supabase/migrations/`** (`*_core_schema.sql` pour les tables). Ce chapitre résume le modèle et les choix ; en cas de doute, les migrations font foi.
 
-create type question_kind as enum ('single', 'pair_free', 'pair_fixed');
+| Table                | Colonnes clés                                                                                              | Contraintes notables                                                                                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `members`            | `id`, `user_id` → `auth.users` (lié à la 1re connexion), `email`, `display_name`, `avatar_url`, `is_admin` | Liste blanche **et** candidats. `email` en `text` **normalisé en minuscules** (contrainte + trigger) ; `display_name` 1-40 caractères ; `avatar_url` en `https://` uniquement. |
+| `questions`          | `id`, `text`, `kind` (`single`/`pair_free`/`pair_fixed`), `author_id`, `scheduled_date`, `is_fallback`     | `text` 5-280 caractères ; `scheduled_date` unique (NULL = banque de secours non utilisée) ; auteur obligatoire sauf banque de secours ; banque de secours jamais `pair_fixed`. |
+| `question_pairs`     | `question_id`, `member_a`, `member_b`                                                                      | Forme canonique `member_a < member_b`, binôme unique par question.                                                                                                             |
+| `votes`              | `question_id`, `voter_id`, `target_a`, `target_b`, `pair_id`                                               | Unique `(question_id, voter_id)` ; forme du vote vérifiée par contrainte + trigger (voir ci-dessous).                                                                          |
+| `push_subscriptions` | `member_id`, `endpoint`, `p256dh`, `auth`, `user_agent`                                                    | `endpoint` unique, en `https://`.                                                                                                                                              |
 
-create table questions (
-  id             uuid primary key default gen_random_uuid(),
-  text           text not null check (char_length(text) between 5 and 280),
-  kind           question_kind not null default 'single',
-  author_id      uuid references members on delete set null, -- NULL = banque de secours
-  scheduled_date date unique,                                -- NULL = pas (encore) programmée
-  is_fallback    boolean not null default false,
-  created_at     timestamptz not null default now(),
-  check (is_fallback or author_id is not null)
-);
+Choix d'implémentation :
 
--- Binômes prédéfinis (kind = 'pair_fixed' uniquement)
-create table question_pairs (
-  id          uuid primary key default gen_random_uuid(),
-  question_id uuid not null references questions on delete cascade,
-  member_a    uuid not null references members,
-  member_b    uuid not null references members,
-  check (member_a < member_b),                     -- forme canonique
-  unique (question_id, member_a, member_b)
-);
-
-create table votes (
-  id          uuid primary key default gen_random_uuid(),
-  question_id uuid not null references questions on delete cascade,
-  voter_id    uuid not null references members on delete cascade,
-  target_a    uuid references members,             -- single / pair_free
-  target_b    uuid references members,             -- pair_free (target_a < target_b)
-  pair_id     uuid references question_pairs,      -- pair_fixed
-  created_at  timestamptz not null default now(),
-  unique (question_id, voter_id),
-  check (target_b is null or target_a < target_b)
-);
-
-create table push_subscriptions (
-  id         uuid primary key default gen_random_uuid(),
-  member_id  uuid not null references members on delete cascade,
-  endpoint   text unique not null,
-  p256dh     text not null,
-  auth       text not null,
-  user_agent text,
-  created_at timestamptz not null default now()
-);
-
-create index on votes (question_id);
-create index on questions (scheduled_date);
-```
+- **Pas de `citext`** : avec `set search_path = ''` (obligatoire dans les fonctions `security definer`), l'opérateur `=` de citext n'est pas trouvé et la comparaison retomberait silencieusement sur `text = text`, sensible à la casse. On stocke donc l'email en minuscules.
+- **L'historique est immuable** : `questions.author_id`, les cibles des votes et les membres des binômes référencent `members` sans cascade. Un membre qui a posé une question ou reçu un vote ne peut pas être supprimé (la désactivation viendra avec l'admin, phase 7). Les votes d'un membre supprimé partent avec lui (`voter_id on delete cascade`).
+- **Banque de secours** : versionnée dans une migration (`*_fallback_bank.sql`, 40 questions de départ), donc présente en local comme en prod.
 
 **Cohérence vote ↔ type de question** : vérifiée dans la RPC `cast_vote` (et doublée d'un trigger) :
 
@@ -155,35 +110,33 @@ create index on questions (scheduled_date);
 ### 5.1 Authentification et liste blanche
 
 1. Connexion via **Google OAuth** (Supabase Auth). Scopes de base `email profile` : pas de vérification Google nécessaire.
-2. **Auth Hook « Before User Created »** (fonction Postgres) : refuse la création du compte si l'email n'est pas dans `members`. Un inconnu ne peut donc même pas créer de session.
-3. Trigger `on auth.users insert` : renseigne `members.user_id` (et l'avatar Google si absent) à partir de l'email.
-4. Helper `current_member_id()` (`security definer`, `stable`) : renvoie le `members.id` de l'utilisateur connecté, ou NULL.
+2. **Auth Hook « Before User Created »** : fonction Postgres `private.before_user_created_hook(event jsonb)`. Elle refuse la création du compte (HTTP 403, « Cette adresse n'est pas invitée dans Ask Us. ») si l'email n'est pas dans `members`. Un inconnu ne peut donc même pas créer de session. Activation : `supabase/config.jsonc` en local ; **Dashboard → Authentication → Hooks** en prod.
+3. Trigger `after insert on auth.users` : renseigne `members.user_id` (et l'avatar Google si absent) à partir de l'email. Trigger `before insert or update on members` : normalise l'email et lie un compte déjà existant (un membre ajouté après coup est lié automatiquement ; le `user_id` fourni par le client est toujours ignoré).
 
-### 5.2 Fonctions utilitaires
+### 5.2 Fonctions utilitaires (schéma `private`)
 
-```sql
--- Le "jour" de référence de toute l'app
-create function today_paris() returns date
-  language sql stable as $$ select (now() at time zone 'Europe/Paris')::date $$;
+Les helpers internes vivent dans un schéma **`private`, non exposé par l'API** (`api.schemas = ["public"]`). `authenticated` y a `USAGE` et `EXECUTE` uniquement parce que les politiques RLS les appellent.
 
--- security definer pour éviter la récursion RLS sur votes
-create function has_voted(q uuid) returns boolean
-  language sql stable security definer as $$
-  select exists (select 1 from votes where question_id = q and voter_id = current_member_id())
-$$;
-```
+| Fonction                          | Rôle                                                                                        |
+| --------------------------------- | ------------------------------------------------------------------------------------------- |
+| `private.today_paris()`           | Le « jour » de référence de toute l'app : `(now() at time zone 'Europe/Paris')::date`.      |
+| `private.current_member_id()`     | `members.id` de l'utilisateur connecté, ou NULL (`security definer`).                       |
+| `private.is_admin()`              | L'utilisateur connecté est-il admin (`security definer`).                                   |
+| `private.has_voted(question_id)`  | A-t-il voté sur cette question. `security definer` pour lire `votes` sans récursion RLS.    |
+| `private.assign_daily_question()` | Garantit une question pour aujourd'hui (banque de secours si besoin), idempotente. Voir §6. |
+| `private.validate_vote()`         | Trigger de cohérence vote ↔ type de question.                                               |
 
 ### 5.3 Politiques RLS
 
 RLS activé sur **toutes** les tables. Aucun accès pour le rôle `anon`.
 
-| Table                | SELECT                                                                                                                                            | INSERT / UPDATE / DELETE                                                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `members`            | tout membre                                                                                                                                       | admin seulement                                                                                                                           |
-| `questions`          | `scheduled_date <= today_paris()` **ou** `author_id = current_member_id()` (la banque de secours non utilisée reste invisible, sauf pour l'admin) | interdit en direct : via la RPC `create_question`. L'auteur peut modifier/supprimer sa question tant que `scheduled_date > today_paris()` |
-| `question_pairs`     | si la question parente est visible                                                                                                                | via `create_question`                                                                                                                     |
-| `votes`              | `has_voted(question_id)` : je ne vois les votes d'une question qu'après y avoir voté                                                              | interdit en direct : via la RPC `cast_vote`. Ni UPDATE ni DELETE                                                                          |
-| `push_subscriptions` | les miennes                                                                                                                                       | les miennes                                                                                                                               |
+| Table                | SELECT                                                                                                                                            | INSERT / UPDATE / DELETE                                                                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `members`            | tout membre                                                                                                                                       | INSERT / DELETE : admin. UPDATE : soi-même ou admin, colonnes `display_name` et `avatar_url` uniquement.                                                                     |
+| `questions`          | `scheduled_date <= today_paris()` **ou** `author_id = current_member_id()` (la banque de secours non utilisée reste invisible, sauf pour l'admin) | INSERT via la RPC `create_question`. Tant que `scheduled_date > today_paris()`, l'auteur peut **corriger le texte** (seule colonne modifiable) ou **supprimer** sa question. |
+| `question_pairs`     | si la question parente est visible                                                                                                                | via `create_question`                                                                                                                                                        |
+| `votes`              | `has_voted(question_id)` : je ne vois les votes d'une question qu'après y avoir voté                                                              | interdit en direct : via la RPC `cast_vote`. Ni UPDATE ni DELETE                                                                                                             |
+| `push_subscriptions` | les miennes                                                                                                                                       | les miennes                                                                                                                                                                  |
 
 > **Auteur visible** : une fois la question publiée, `author_id` est lisible par tous les membres. Le front fait la jointure `questions → members` pour afficher le nom et l'avatar de l'auteur (« Question surprise » si `is_fallback`).
 
@@ -198,6 +151,22 @@ RLS activé sur **toutes** les tables. Aucun accès pour le rôle `anon`.
 | `get_history(limit, before)`                             | Liste paginée des questions passées avec un booléen `has_voted` et le nombre de votants.                                                               |
 
 Toutes les RPC sont `security definer` avec `set search_path = ''` et vérifient `current_member_id() is not null`.
+
+`get_today_question()` et `get_history()` renvoient le type composite `question_summary` : la question + `author_name`, `author_avatar_url`, `has_voted` et `voter_count`. `create_question` attend les binômes sous la forme `[{"member_a": uuid, "member_b": uuid}, …]` (2 à 20, ordre indifférent).
+
+**Erreurs** : le `message` de l'exception est une clé stable, traduite côté front.
+
+| Clé                  | Code SQL | Quand                                                                        |
+| -------------------- | -------- | ---------------------------------------------------------------------------- |
+| `not_a_member`       | `42501`  | Utilisateur connecté mais absent de `members`.                               |
+| `question_not_found` | `P0002`  | Question inexistante **ou pas encore publiée** (même erreur : pas de fuite). |
+| `invalid_vote`       | `22023`  | Vote incohérent avec le type de question, cible inconnue.                    |
+| `already_voted`      | `23505`  | Deuxième vote sur la même question.                                          |
+| `invalid_date`       | `22023`  | Date de création absente, passée ou égale à aujourd'hui.                     |
+| `date_taken`         | `23505`  | Date déjà prise.                                                             |
+| `invalid_text`       | `22023`  | Texte hors 5-280 caractères.                                                 |
+| `invalid_pairs`      | `22023`  | Binômes invalides ou fournis pour un type autre que `pair_fixed`.            |
+| `invalid_range`      | `22023`  | Plage de `taken_dates` invalide ou supérieure à un an.                       |
 
 ---
 
@@ -292,8 +261,8 @@ AskUs/
 ├─ supabase/
 │  ├─ config.jsonc
 │  ├─ migrations/                # schéma versionné (SQL)
-│  ├─ seed.sql                   # membres de test + banque de secours
-│  ├─ tests/                     # pgTAP : RLS, RPC
+│  ├─ seed.sql                   # données de dev locales (membres, historique)
+│  ├─ tests/                     # pgTAP : database/*.test.sql + fixtures/setup.psql
 │  └─ functions/
 │     └─ send-daily-push/index.ts
 ├─ e2e/                          # Playwright
@@ -346,7 +315,7 @@ AskUs/
 ## 13. Roadmap
 
 1. ✅ **Fondations** : init Vite/React/TS/Tailwind, Supabase local, CLAUDE.md, CI de base, migration « baseline » des droits par défaut + tests pgTAP des invariants globaux.
-2. **Schéma et sécurité** : migrations (tables, RLS, fonctions, hook d'auth) + tests pgTAP.
+2. ✅ **Schéma et sécurité** : migrations (tables, RLS, fonctions, hook d'auth, banque de secours) + tests pgTAP.
 3. **Auth** : Google OAuth, liste blanche, `RequireMember`.
 4. **Question du jour** : affichage, vote (3 types), résultats + Realtime.
 5. **Historique** : liste paginée, vote rattrapé.
