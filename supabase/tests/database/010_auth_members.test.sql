@@ -2,7 +2,7 @@
 begin;
 \ir ../fixtures/setup.psql
 
-select plan(24);
+select plan(26);
 
 -- Hook « Before User Created » ---------------------------------------------------
 select is(
@@ -155,6 +155,28 @@ select is(
   (select user_id from public.members where display_name = 'Mallory'),
   (select user_id from tests.people where name = 'mallory'),
   'admin : un membre ajouté après coup est lié à son compte existant, quel que soit le user_id fourni'
+);
+
+-- Compte créé AVANT l'ajout du membre (ex. hook pas encore activé) : à l'ajout, le compte
+-- est lié ET l'avatar Google est repris.
+insert into auth.users (id, email, aud, role, raw_user_meta_data) values
+  ('b0000000-0000-4000-8000-0000000000e0', 'zoe@test.local', 'authenticated', 'authenticated',
+   '{"avatar_url": "https://example.com/zoe.png"}');
+
+select tests.login_as('alice');
+insert into public.members (email, display_name) values ('zoe@test.local', 'Zoé');
+select tests.logout();
+
+select is(
+  (select user_id from public.members where email = 'zoe@test.local'),
+  'b0000000-0000-4000-8000-0000000000e0'::uuid,
+  'membre ajouté après la création de son compte : compte lié'
+);
+
+select is(
+  (select avatar_url from public.members where email = 'zoe@test.local'),
+  'https://example.com/zoe.png',
+  'membre ajouté après la création de son compte : avatar Google repris'
 );
 
 select * from finish();
