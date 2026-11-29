@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { supabase } from '@/lib/supabase'
+import { fakeMember, renderApp, signedIn } from '@/test/render'
 import { PhotoPicker } from './PhotoPicker'
 import type * as PhotosModule from './photos'
 import { memberPhotosKey } from './photos'
@@ -73,5 +74,28 @@ describe('PhotoPicker', () => {
       new File(['x'], 'romane.jpg', { type: 'image/jpeg' }),
     )
     expect(await screen.findByRole('alert')).toHaveTextContent('ta propre photo')
+  })
+})
+
+describe('Réglages : ma photo de profil', () => {
+  it('la photo est cliquable et change MA photo', async () => {
+    const user = userEvent.setup()
+    const rpc = vi.spyOn(supabase, 'rpc').mockResolvedValue({ data: null, error: null } as never)
+    const member = fakeMember({ id: 'me', display_name: 'Romane' })
+    renderApp('/reglages', { auth: signedIn(), member })
+    expect(
+      await screen.findByRole('button', { name: 'Changer ma photo de profil' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ajouter une photo de profil' })).toBeInTheDocument()
+    await user.upload(
+      screen.getByLabelText('Photo de Romane'),
+      new File(['x'], 'moi.jpg', { type: 'image/jpeg' }),
+    )
+    await waitFor(() =>
+      expect(rpc).toHaveBeenCalledWith('set_member_photo', {
+        p_member_id: 'me',
+        p_photo: '/9j/AAAA',
+      }),
+    )
   })
 })
