@@ -115,6 +115,7 @@ jobs:
       - name: Migrations à appliquer
         if: steps.secrets.outputs.ok == 'true'
         run: npx supabase db push --remote="$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --skip-vault --dry-run
+      # --yes : la CLI demande une confirmation avant d'écrire en prod, impossible en CI.
       - name: Appliquer les migrations
         if: steps.secrets.outputs.ok == 'true'
-        run: npx supabase db push --remote="$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --skip-vault
+        run: npx supabase db push --remote="$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --skip-vault --yes
