@@ -17,5 +17,11 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    // Valeurs factices : les tests ne parlent jamais à Supabase (données injectées
+    // dans le cache TanStack Query), mais src/lib/supabase.ts valide l'env au chargement.
+    env: {
+      VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
+      VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+    },
   },
 })

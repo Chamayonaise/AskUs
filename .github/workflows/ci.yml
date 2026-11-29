@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Sur main, on n'annule jamais un run en cours : il peut être en train de migrer la prod.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -57,3 +58,63 @@ jobs:
             echo "::error::src/lib/database.types.ts n'est pas à jour. Lancer 'npm run db:types' et committer."
             exit 1
           }
+
+  e2e:
+    name: E2E (Playwright, stack Supabase locale)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Démarrer la stack Supabase (migrations + seed)
+        run: npx supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,storage-api,supavisor,postgres-meta
+      - name: Variables d'environnement du front
+        run: |
+          eval "$(npx supabase status -o env 2>/dev/null)"
+          echo "VITE_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "VITE_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY" >> "$GITHUB_ENV"
+      - name: Installer Chromium
+        run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - name: Rapport Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
+  deploy-db:
+    name: Migrations en prod
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [frontend, database, e2e]
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_REF: xpdhttthhbnmedkkepyv
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Vérifier les secrets
+        id: secrets
+        run: |
+          if [ -n "$SUPABASE_ACCESS_TOKEN" ] && [ -n "$SUPABASE_DB_PASSWORD" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Secrets SUPABASE_ACCESS_TOKEN / SUPABASE_DB_PASSWORD absents : migrations NON appliquées en prod."
+          fi
+      # La CLI 3.x vise la base locale par défaut : --remote est indispensable.
+      - name: Migrations à appliquer
+        if: steps.secrets.outputs.ok == 'true'
+        run: npx supabase db push --remote="$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --skip-vault --dry-run
+      - name: Appliquer les migrations
+        if: steps.secrets.outputs.ok == 'true'
+        run: npx supabase db push --remote="$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --skip-vault

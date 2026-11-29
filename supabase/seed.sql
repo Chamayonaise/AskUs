@@ -50,3 +50,34 @@ insert into public.votes (question_id, voter_id, target_a, target_b, pair_id) va
   -- Aujourd'hui : quelques votes déjà là, Alice n'a pas encore voté
   ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000004', null, null),
   ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000004', null, null);
+
+-- Comptes de connexion locaux (remplacent Google en dev) : mot de passe « askus-dev ».
+-- Le trigger on_auth_user_created lie chaque compte à son membre. Farid reste sans
+-- compte, pour avoir un membre « jamais connecté » (candidat quand même).
+-- Les colonnes *_token doivent valoir '' et non NULL, sinon GoTrue refuse la connexion.
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change, email_change_token_new
+)
+select
+  '00000000-0000-0000-0000-000000000000',
+  gen_random_uuid(),
+  'authenticated',
+  'authenticated',
+  m.email,
+  extensions.crypt('askus-dev', extensions.gen_salt('bf')),
+  now(),
+  '{"provider": "email", "providers": ["email"]}',
+  '{}',
+  now(),
+  now(),
+  '', '', '', ''
+from public.members m
+where m.email <> 'farid@askus.local';
+
+insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+select u.id::text, u.id, jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
+       'email', now(), now(), now()
+from auth.users u
+where u.email like '%@askus.local';
