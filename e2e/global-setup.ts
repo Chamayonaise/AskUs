@@ -20,6 +20,9 @@ export default async function globalSetup() {
                where is_fallback and scheduled_date = private.today_paris()`
       await tx`delete from public.questions
                where not is_fallback and scheduled_date = private.today_paris()`
+      // Questions futures laissées par un test de création interrompu.
+      await tx`delete from public.questions
+               where text like '[E2E]%' and scheduled_date > private.today_paris()`
       // Alice n'a voté sur aucun jour passé (test du vote rattrapé depuis l'historique).
       await tx`delete from public.votes
                where voter_id = (select id from public.members where email = 'alice@askus.local')

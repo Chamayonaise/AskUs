@@ -274,6 +274,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      current_day: { Args: Record<PropertyKey, never>; Returns: string }
       get_history: {
         Args: { p_before?: string; p_limit?: number }
         Returns: Database['public']['CompositeTypes']['question_summary'][]
@@ -320,6 +321,24 @@ export type Database = {
           to: 'members'
           isOneToOne: true
           isSetofReturn: false
+        }
+      }
+      my_upcoming_questions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          author_id: string | null
+          created_at: string
+          id: string
+          is_fallback: boolean
+          kind: Database['public']['Enums']['question_kind']
+          scheduled_date: string | null
+          text: string
+        }[]
+        SetofOptions: {
+          from: '*'
+          to: 'questions'
+          isOneToOne: false
+          isSetofReturn: true
         }
       }
       taken_dates: { Args: { p_from: string; p_to: string }; Returns: string[] }

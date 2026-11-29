@@ -2,6 +2,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router'
 import { JoinPage } from '@/features/auth/JoinPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireMember } from '@/features/auth/RequireMember'
+import { CreatePage } from '@/features/create/CreatePage'
 import { HistoryPage } from '@/features/history/HistoryPage'
 import { PastQuestionPage } from '@/features/history/PastQuestionPage'
 import { TodayPage } from '@/features/today/TodayPage'
@@ -20,6 +21,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <TodayPage /> },
           { path: 'historique', element: <HistoryPage /> },
           { path: 'q/:date', element: <PastQuestionPage /> },
+          { path: 'creer', element: <CreatePage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

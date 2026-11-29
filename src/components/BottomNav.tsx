@@ -1,9 +1,10 @@
-import { History, Sun } from 'lucide-react'
+import { History, PlusCircle, Sun } from 'lucide-react'
 import { NavLink } from 'react-router'
 import { cn } from '@/lib/utils'
 
 const TABS = [
   { to: '/', label: "Aujourd'hui", icon: Sun, end: true },
+  { to: '/creer', label: 'Créer', icon: PlusCircle, end: false },
   { to: '/historique', label: 'Historique', icon: History, end: false },
 ] as const
 
