@@ -11,7 +11,9 @@ insert into public.members (id, email, display_name, is_admin) values
   ('00000000-0000-4000-8000-000000000003', 'chloe@askus.local',  'Chloé',  false),
   ('00000000-0000-4000-8000-000000000004', 'driss@askus.local',  'Driss',  false),
   ('00000000-0000-4000-8000-000000000005', 'emma@askus.local',   'Emma',   false),
-  ('00000000-0000-4000-8000-000000000006', 'farid@askus.local',  'Farid',  false);
+  ('00000000-0000-4000-8000-000000000006', 'farid@askus.local',  'Farid',  false),
+  -- Profil en attente (sans email) : revendiqué via le lien d'invitation (« Je suis Gaspard »).
+  ('00000000-0000-4000-8000-000000000007', null,                 'Gaspard', false);
 
 insert into public.questions (id, text, kind, author_id, scheduled_date) values
   ('10000000-0000-4000-8000-000000000001', 'Qui est le plus susceptible d''inviter des inconnus à la coloc ?', 'single',

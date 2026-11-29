@@ -34,14 +34,21 @@ export function forgetInvite() {
   }
 }
 
-export type JoinError = 'invite_closed' | 'invalid_invite' | 'group_full' | 'generic'
+export type JoinError =
+  'invite_closed' | 'invalid_invite' | 'group_full' | 'placeholder_taken' | 'generic'
 
-const KNOWN_ERRORS: readonly JoinError[] = ['invite_closed', 'invalid_invite', 'group_full']
+const KNOWN_ERRORS: readonly JoinError[] = [
+  'invite_closed',
+  'invalid_invite',
+  'group_full',
+  'placeholder_taken',
+]
 
 export const JOIN_ERROR_MESSAGES: Record<JoinError, string> = {
   invite_closed: "Les invitations sont fermées. Demande à l'admin de te rouvrir l'accès.",
   invalid_invite: "Ce code d'invitation n'est pas valide. Vérifie le lien reçu.",
   group_full: "Le groupe est complet. Demande à l'admin d'augmenter la limite.",
+  placeholder_taken: "Ce profil vient d'être pris par quelqu'un d'autre. Choisis le tien.",
   generic: "Impossible de rejoindre le groupe pour l'instant. Réessaie dans un instant.",
 }
 
@@ -54,11 +61,35 @@ export class JoinWithInviteError extends Error {
   }
 }
 
-export async function joinWithInvite(code: string): Promise<Member> {
-  const { data, error } = await supabase.rpc('join_with_invite', { p_code: code })
-  if (error) {
-    const reason = KNOWN_ERRORS.find((known) => known === error.message) ?? 'generic'
-    throw new JoinWithInviteError(reason)
-  }
+function joinError(error: { message: string }) {
+  return new JoinWithInviteError(KNOWN_ERRORS.find((known) => known === error.message) ?? 'generic')
+}
+
+/** Profil créé par l'admin, en attente de son propriétaire. */
+export type Placeholder = { id: string; display_name: string }
+
+/** Profils en attente qu'on peut revendiquer avec ce code d'invitation. */
+export async function fetchPlaceholders(code: string): Promise<Placeholder[]> {
+  const { data, error } = await supabase.rpc('invite_placeholders', { p_code: code })
+  if (error) throw joinError(error)
+  return data
+}
+
+/**
+ * Rejoint le groupe. Avec `memberId`, rattache le compte à ce profil en attente ;
+ * sinon, crée un nouveau profil.
+ */
+export async function joinWithInvite({
+  code,
+  memberId,
+}: {
+  code: string
+  memberId?: string
+}): Promise<Member> {
+  const { data, error } = await supabase.rpc('join_with_invite', {
+    p_code: code,
+    ...(memberId ? { p_member_id: memberId } : {}),
+  })
+  if (error) throw joinError(error)
   return data
 }

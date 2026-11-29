@@ -8,7 +8,7 @@ export type Database = {
           avatar_url: string | null
           created_at: string
           display_name: string
-          email: string
+          email: string | null
           id: string
           is_admin: boolean
           user_id: string | null
@@ -18,7 +18,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           display_name: string
-          email: string
+          email?: string | null
           id?: string
           is_admin?: boolean
           user_id?: string | null
@@ -27,7 +27,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           display_name?: string
-          email?: string
+          email?: string | null
           id?: string
           is_admin?: boolean
           user_id?: string | null
@@ -328,13 +328,20 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      join_with_invite: {
+      invite_placeholders: {
         Args: { p_code: string }
+        Returns: {
+          display_name: string
+          id: string
+        }[]
+      }
+      join_with_invite: {
+        Args: { p_code: string; p_member_id?: string }
         Returns: {
           avatar_url: string | null
           created_at: string
           display_name: string
-          email: string
+          email: string | null
           id: string
           is_admin: boolean
           user_id: string | null

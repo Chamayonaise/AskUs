@@ -55,6 +55,7 @@ beforeEach(() => {
   vi.mocked(fetchOverview).mockResolvedValue(overview())
   vi.mocked(fetchAdminMembers).mockResolvedValue([
     admin,
+    fakeMember({ id: 'm-jeremy', user_id: null, email: null, display_name: 'Jeremy' }),
     fakeMember({
       id: 'm-bob',
       user_id: null,
@@ -147,6 +148,7 @@ describe('membres', () => {
     const me = await screen.findByRole('article', { name: 'Alice' })
     expect(within(me).queryByRole('button', { name: 'Retirer' })).not.toBeInTheDocument()
 
+    expect(screen.getByRole('article', { name: 'Jeremy' })).toHaveTextContent('en attente')
     const bob = screen.getByRole('article', { name: 'Bob' })
     expect(bob).toHaveTextContent('jamais connecté')
     await user.click(within(bob).getByRole('button', { name: 'Retirer' }))
@@ -160,7 +162,7 @@ describe('membres', () => {
     vi.mocked(addMember).mockResolvedValue()
     setup()
     await user.type(
-      await screen.findByRole('textbox', { name: 'Adresse Gmail' }),
+      await screen.findByRole('textbox', { name: 'Adresse Gmail (facultative)' }),
       'chloe@gmail.com',
     )
     await user.type(screen.getByRole('textbox', { name: 'Nom affiché' }), 'Chloé')

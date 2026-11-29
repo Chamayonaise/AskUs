@@ -58,7 +58,9 @@ function MemberRow({ member, isSelf }: { member: AdminMember; isSelf: boolean })
             )}
           </span>
           <span className="truncate text-xs text-muted-foreground">
-            {member.email} · {member.user_id ? 'connecté' : 'jamais connecté'}
+            {member.email === null
+              ? 'en attente : il choisira ce profil en rejoignant par le lien'
+              : `${member.email} · ${member.user_id ? 'connecté' : 'jamais connecté'}`}
           </span>
         </div>
       </div>
@@ -161,16 +163,7 @@ function AddMemberForm() {
         )
       }}
     >
-      <p className="text-sm font-medium">Ajouter un membre par son adresse Gmail</p>
-      <input
-        type="email"
-        aria-label="Adresse Gmail"
-        placeholder="prenom.nom@gmail.com"
-        autoComplete="off"
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-        className={inputClass}
-      />
+      <p className="text-sm font-medium">Ajouter un membre</p>
       <input
         aria-label="Nom affiché"
         placeholder="Prénom"
@@ -179,12 +172,21 @@ function AddMemberForm() {
         onChange={(event) => setName(event.target.value)}
         className={inputClass}
       />
+      <input
+        type="email"
+        aria-label="Adresse Gmail (facultative)"
+        placeholder="Adresse Gmail (facultative)"
+        autoComplete="off"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        className={inputClass}
+      />
+      <p className="text-xs text-muted-foreground">
+        Sans adresse, le profil est « en attente » : la personne le choisira en ouvrant le lien
+        d'invitation. Avec son adresse Gmail, elle peut se connecter directement.
+      </p>
       {reason && <ErrorMessage>{ADMIN_ERROR_MESSAGES[reason]}</ErrorMessage>}
-      <Button
-        type="submit"
-        className="self-end"
-        disabled={add.isPending || email.trim() === '' || name.trim() === ''}
-      >
+      <Button type="submit" className="self-end" disabled={add.isPending || name.trim() === ''}>
         Ajouter le membre
       </Button>
     </form>

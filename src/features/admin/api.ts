@@ -110,10 +110,11 @@ export async function fetchAdminMembers(): Promise<AdminMember[]> {
   return data
 }
 
+/** Sans email : profil en attente, revendiqué plus tard via le lien d'invitation. */
 export async function addMember(email: string, displayName: string): Promise<void> {
   const { error } = await supabase
     .from('members')
-    .insert({ email: email.trim().toLowerCase(), display_name: displayName.trim() })
+    .insert({ email: email.trim().toLowerCase() || null, display_name: displayName.trim() })
   if (error) throw failure(error)
 }
 
