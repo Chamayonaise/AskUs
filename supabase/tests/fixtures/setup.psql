@@ -28,6 +28,7 @@ delete from public.questions where not is_fallback;
 update public.questions set scheduled_date = null where is_fallback;
 delete from public.members;
 delete from auth.users;
+update private.settings set invite_code = null, invite_max_members = null;
 
 create schema tests;
 grant usage on schema tests to anon, authenticated;

@@ -294,6 +294,24 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      join_with_invite: {
+        Args: { p_code: string }
+        Returns: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string
+          email: string
+          id: string
+          is_admin: boolean
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'members'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       taken_dates: { Args: { p_from: string; p_to: string }; Returns: string[] }
     }
     Enums: {

@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { signOut } from './auth-api'
 
@@ -13,6 +14,9 @@ export function NotInvitedPage({ email }: { email: string | undefined }) {
       <Button size="lg" onClick={() => void signOut()}>
         Changer de compte
       </Button>
+      <Link to="/rejoindre" className="text-sm text-primary underline underline-offset-4">
+        J'ai un code d'invitation
+      </Link>
     </div>
   )
 }

@@ -7,8 +7,15 @@ export function safeNextPath(raw: string | null | undefined): string {
   return raw
 }
 
-export async function signInWithGoogle(next: string) {
-  const redirectTo = new URL('/login', window.location.origin)
+/**
+ * @param next page où aller une fois connecté
+ * @param returnPath page qui reçoit le retour OAuth (/login par défaut, /rejoindre pour une invitation)
+ */
+export async function signInWithGoogle(
+  next: string,
+  returnPath: '/login' | '/rejoindre' = '/login',
+) {
+  const redirectTo = new URL(returnPath, window.location.origin)
   redirectTo.searchParams.set('next', safeNextPath(next))
 
   const { error } = await supabase.auth.signInWithOAuth({
