@@ -2,7 +2,7 @@ import postgres from 'postgres'
 
 /**
  * Prépare la base LOCALE pour les tests E2E : une question du jour connue, sans vote,
- * et aucun vote d'Alice sur les jours passés.
+ * aucun vote d'Alice sur les jours passés, invitations fermées.
  * Modifie les données : refuse de tourner ailleurs que sur la stack locale.
  */
 export default async function globalSetup() {
@@ -23,6 +23,10 @@ export default async function globalSetup() {
       // Questions futures laissées par un test de création interrompu.
       await tx`delete from public.questions
                where text like '[E2E]%' and scheduled_date > private.today_paris()`
+      // Test d'administration interrompu : question de secours de test, invitations ouvertes.
+      await tx`delete from public.questions
+               where is_fallback and scheduled_date is null and text like '[E2E]%'`
+      await tx`update private.settings set invite_code = null, invite_max_members = null`
       // Alice n'a voté sur aucun jour passé (test du vote rattrapé depuis l'historique).
       await tx`delete from public.votes
                where voter_id = (select id from public.members where email = 'alice@askus.local')

@@ -22,6 +22,8 @@ export const routes: RouteObject[] = [
           { path: 'historique', element: <HistoryPage /> },
           { path: 'q/:date', element: <PastQuestionPage /> },
           { path: 'creer', element: <CreatePage /> },
+          // Chargée à la demande : seul l'admin y va.
+          { path: 'admin', lazy: () => import('@/features/admin/AdminPage') },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

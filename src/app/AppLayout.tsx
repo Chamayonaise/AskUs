@@ -1,4 +1,4 @@
-import { LogOut } from 'lucide-react'
+import { LogOut, ShieldCheck } from 'lucide-react'
 import { Link, Outlet } from 'react-router'
 import { BottomNav } from '@/components/BottomNav'
 import { MemberAvatar } from '@/components/MemberAvatar'
@@ -17,6 +17,16 @@ export function AppLayout() {
         </Link>
         {member && (
           <div className="flex items-center gap-2">
+            {member.is_admin && (
+              <Link
+                to="/admin"
+                aria-label="Administration"
+                title="Administration"
+                className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground [&_svg]:size-4"
+              >
+                <ShieldCheck />
+              </Link>
+            )}
             <MemberAvatar name={member.display_name} avatarUrl={member.avatar_url} />
             <Button
               variant="ghost"

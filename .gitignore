@@ -36,3 +36,6 @@ test-results
 # Docs locales (non versionnées)
 CLAUDE.md
 ARCHITECTURE.md
+
+# Photos personnelles (jamais dans le dépôt public)
+photos/

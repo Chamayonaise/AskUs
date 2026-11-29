@@ -228,6 +228,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_add_fallback_questions: {
+        Args: { p_kind?: Database['public']['Enums']['question_kind']; p_texts: string[] }
+        Returns: number
+      }
+      admin_close_invitations: { Args: Record<PropertyKey, never>; Returns: number }
+      admin_delete_fallback: { Args: { p_id: string }; Returns: undefined }
+      admin_open_invitations: { Args: { p_max_members?: number }; Returns: string }
+      admin_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          fallback_remaining: number
+          fallback_used: number
+          invite_code: string
+          invite_max_members: number
+          last_tick_at: string
+          last_tick_status: string
+          linked_count: number
+          member_count: number
+          next_free_day: string
+          upcoming_count: number
+        }[]
+      }
+      admin_update_fallback: { Args: { p_id: string; p_text: string }; Returns: undefined }
       cast_vote: {
         Args: {
           p_pair_id?: string
