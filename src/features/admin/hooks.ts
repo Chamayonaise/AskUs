@@ -9,11 +9,14 @@ import {
   deleteFallback,
   deleteMember,
   fetchAdminMembers,
+  fetchCalendar,
   fetchFallbackBank,
   fetchOverview,
   openInvitations,
   renameMember,
+  rerollFallback,
   updateFallback,
+  updateQuestionText,
 } from './api'
 
 export const adminKeys = {
@@ -21,6 +24,7 @@ export const adminKeys = {
   overview: ['admin', 'overview'] as const,
   members: ['admin', 'members'] as const,
   fallback: ['admin', 'fallback'] as const,
+  calendar: ['admin', 'calendar'] as const,
 }
 
 export function useOverview() {
@@ -29,6 +33,10 @@ export function useOverview() {
 
 export function useAdminMembers() {
   return useQuery({ queryKey: adminKeys.members, queryFn: fetchAdminMembers })
+}
+
+export function useCalendar() {
+  return useQuery({ queryKey: adminKeys.calendar, queryFn: () => fetchCalendar() })
 }
 
 export function useFallbackBank() {
@@ -80,3 +88,7 @@ export const useDeleteFallback = () => useAdminMutation(deleteFallback)
 export function adminErrorReason(error: unknown) {
   return error instanceof AdminFailure ? error.reason : error ? 'generic' : null
 }
+
+export const useUpdateQuestionText = () =>
+  useAdminMutation(({ id, text }: { id: string; text: string }) => updateQuestionText(id, text))
+export const useRerollFallback = () => useAdminMutation(rerollFallback)

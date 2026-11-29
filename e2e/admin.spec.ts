@@ -9,6 +9,11 @@ test('administration : état, invitations et banque de secours', async ({ page }
   const state = page.getByRole('region', { name: 'État' })
   await expect(state.getByText('Banque de secours')).toBeVisible()
 
+  // Calendrier : aujourd'hui + 30 jours, les jours libres ont une question de ChatGPT prévue.
+  const calendar = page.getByRole('region', { name: 'Calendrier' })
+  await expect(calendar.getByRole('article').first()).toContainText('publiée')
+  await expect(calendar.getByText(/ChatGPT · prévue/).first()).toBeVisible()
+
   // Invitations : ouverture, lien à partager, fermeture.
   const invitations = page.getByRole('region', { name: 'Invitations' })
   await invitations.getByRole('button', { name: 'Ouvrir les invitations' }).click()

@@ -15,6 +15,7 @@ truncate table
   public.questions,
   public.members,
   private.push_log,
+  private.fallback_plan,
   private.settings;
 
 -- Comptes et données d'auth (rechargés par data.sql). DELETE et non TRUNCATE : sur le cloud,

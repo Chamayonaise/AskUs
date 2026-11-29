@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router'
 import { useCurrentMember } from '@/features/auth/useCurrentMember'
+import { CalendarSection } from './CalendarSection'
 import { FallbackSection } from './FallbackSection'
 import { InvitationsSection } from './InvitationsSection'
 import { MembersSection } from './MembersSection'
@@ -14,6 +15,7 @@ export function AdminPage() {
     <div className="flex flex-col gap-8 py-4">
       <h1 className="text-2xl font-extrabold">Administration</h1>
       <OverviewSection />
+      <CalendarSection />
       <InvitationsSection />
       <MembersSection currentMemberId={member.id} />
       <FallbackSection />

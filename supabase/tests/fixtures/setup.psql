@@ -21,6 +21,7 @@ create extension if not exists pgtap with schema extensions;
 -- Les tests ne dépendent pas de l'état de la base (seed.sql, comptes créés à la main,
 -- question de secours déjà tirée...) : on repart d'une base vide, sauf la banque de
 -- secours (migration), remise entièrement à l'état « non utilisée ».
+delete from private.fallback_plan;
 delete from public.votes;
 delete from public.question_pairs;
 delete from public.push_subscriptions;

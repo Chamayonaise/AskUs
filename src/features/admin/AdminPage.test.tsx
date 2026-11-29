@@ -10,9 +10,13 @@ import {
   closeInvitations,
   deleteMember,
   fetchAdminMembers,
+  fetchCalendar,
   fetchFallbackBank,
   fetchOverview,
   openInvitations,
+  rerollFallback,
+  updateFallback,
+  updateQuestionText,
   type AdminOverview,
 } from './api'
 import { inviteLink, parseLines } from './utils'
@@ -22,6 +26,9 @@ vi.mock('./api', async (importOriginal) => {
   return {
     ...actual,
     fetchOverview: vi.fn<typeof AdminApi.fetchOverview>(),
+    fetchCalendar: vi.fn<typeof AdminApi.fetchCalendar>(),
+    updateQuestionText: vi.fn<typeof AdminApi.updateQuestionText>(),
+    rerollFallback: vi.fn<typeof AdminApi.rerollFallback>(),
     fetchAdminMembers: vi.fn<typeof AdminApi.fetchAdminMembers>(),
     fetchFallbackBank: vi.fn<typeof AdminApi.fetchFallbackBank>(),
     openInvitations: vi.fn<typeof AdminApi.openInvitations>(),
@@ -51,7 +58,38 @@ const overview = (overrides: Partial<AdminOverview> = {}): AdminOverview => ({
   ...overrides,
 })
 
+const calendar: AdminApi.CalendarDay[] = [
+  {
+    day: '2026-11-29',
+    questionId: 'q-today',
+    text: 'Qui a mangé le dernier yaourt ?',
+    kind: 'single',
+    isFallback: false,
+    planned: false,
+    authorName: 'Emma',
+  },
+  {
+    day: '2026-11-30',
+    questionId: 'q-bob',
+    text: 'Qui ronfle le plus ?',
+    kind: 'pair_free',
+    isFallback: false,
+    planned: false,
+    authorName: 'Bob',
+  },
+  {
+    day: '2026-12-01',
+    questionId: 'f-1',
+    text: 'Qui serait le pire colocataire ?',
+    kind: 'single',
+    isFallback: true,
+    planned: true,
+    authorName: null,
+  },
+]
+
 beforeEach(() => {
+  vi.mocked(fetchCalendar).mockResolvedValue(calendar)
   vi.mocked(fetchOverview).mockResolvedValue(overview())
   vi.mocked(fetchAdminMembers).mockResolvedValue([
     admin,
@@ -100,6 +138,53 @@ describe('accès', () => {
     vi.mocked(fetchOverview).mockResolvedValue(overview({ fallbackRemaining: 3 }))
     setup()
     expect(await screen.findByText('Presque vide : ajoute des questions')).toBeInTheDocument()
+  })
+})
+
+describe('calendrier', () => {
+  it('montre les questions à venir : membres et ChatGPT prévue', async () => {
+    setup()
+    const today = await screen.findByRole('article', { name: /^Aujourd’hui, dimanche 29 novembre/ })
+    expect(today).toHaveTextContent('Question de Emma')
+    expect(today).toHaveTextContent('publiée')
+    expect(within(today).queryByRole('button', { name: 'Modifier' })).not.toBeInTheDocument()
+    const bob = screen.getByRole('article', { name: 'lundi 30 novembre' })
+    expect(bob).toHaveTextContent('Question de Bob')
+    expect(bob).toHaveTextContent('Binôme libre')
+    expect(bob).toHaveTextContent('Qui ronfle le plus ?')
+    expect(screen.getByRole('article', { name: 'mardi 1 décembre' })).toHaveTextContent(
+      'ChatGPT · prévue',
+    )
+  })
+
+  it('corrige la question d’un membre', async () => {
+    const user = userEvent.setup()
+    vi.mocked(updateQuestionText).mockResolvedValue()
+    setup()
+    const bob = await screen.findByRole('article', { name: 'lundi 30 novembre' })
+    await user.click(within(bob).getByRole('button', { name: 'Modifier' }))
+    const input = within(bob).getByRole('textbox')
+    await user.clear(input)
+    await user.type(input, 'Qui ronfle le plus fort ?')
+    await user.click(within(bob).getByRole('button', { name: 'Enregistrer' }))
+    expect(updateQuestionText).toHaveBeenCalledWith('q-bob', 'Qui ronfle le plus fort ?')
+  })
+
+  it('question de ChatGPT prévue : la modifier ou en tirer une autre', async () => {
+    const user = userEvent.setup()
+    vi.mocked(rerollFallback).mockResolvedValue()
+    vi.mocked(updateFallback).mockResolvedValue()
+    setup()
+    const planned = await screen.findByRole('article', { name: 'mardi 1 décembre' })
+    await user.click(within(planned).getByRole('button', { name: 'Autre question' }))
+    expect(rerollFallback).toHaveBeenCalledWith('2026-12-01', expect.anything())
+    await user.click(within(planned).getByRole('button', { name: 'Modifier' }))
+    await user.type(within(planned).getByRole('textbox'), ' (version longue)')
+    await user.click(within(planned).getByRole('button', { name: 'Enregistrer' }))
+    expect(updateFallback).toHaveBeenCalledWith(
+      'f-1',
+      'Qui serait le pire colocataire ? (version longue)',
+    )
   })
 })
 

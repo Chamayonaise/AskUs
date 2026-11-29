@@ -259,6 +259,19 @@ export type Database = {
         Args: { p_kind?: Database['public']['Enums']['question_kind']; p_texts: string[] }
         Returns: number
       }
+      admin_calendar: {
+        Args: { p_days?: number }
+        Returns: {
+          author_id: string
+          author_name: string
+          day: string
+          is_fallback: boolean
+          kind: Database['public']['Enums']['question_kind']
+          planned: boolean
+          question_id: string
+          text: string
+        }[]
+      }
       admin_close_invitations: { Args: Record<PropertyKey, never>; Returns: number }
       admin_delete_fallback: { Args: { p_id: string }; Returns: undefined }
       admin_open_invitations: { Args: { p_max_members?: number }; Returns: string }
@@ -277,7 +290,9 @@ export type Database = {
           upcoming_count: number
         }[]
       }
+      admin_reroll_fallback: { Args: { p_day: string }; Returns: string }
       admin_update_fallback: { Args: { p_id: string; p_text: string }; Returns: undefined }
+      admin_update_question: { Args: { p_id: string; p_text: string }; Returns: undefined }
       cast_vote: {
         Args: {
           p_pair_id?: string
