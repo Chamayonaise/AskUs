@@ -35,19 +35,23 @@ export function useFallbackBank() {
   return useQuery({ queryKey: adminKeys.fallback, queryFn: fetchFallbackBank })
 }
 
-/** Après une écriture d'admin : tout l'admin, plus les listes de membres du reste de l'app. */
+/**
+ * Après une écriture d'admin : rafraîchit l'admin et la liste des membres du reste de l'app.
+ * Les rafraîchissements ne sont pas attendus : le message de résultat s'affiche tout de suite.
+ */
 function useAdminMutation<TVariables, TData>(
   mutationFn: (variables: TVariables) => Promise<TData>,
+  { refreshSelf = false }: { refreshSelf?: boolean } = {},
 ) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn,
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: adminKeys.all }),
-        queryClient.invalidateQueries({ queryKey: questionKeys.members }),
-        queryClient.invalidateQueries({ queryKey: ['current-member'] }),
-      ]),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: adminKeys.all })
+      void queryClient.invalidateQueries({ queryKey: questionKeys.members })
+      // Mon propre nom a pu changer (en-tête).
+      if (refreshSelf) void queryClient.invalidateQueries({ queryKey: ['current-member'] })
+    },
   })
 }
 
@@ -59,8 +63,9 @@ export const useAddMember = () =>
     addMember(email, displayName),
   )
 export const useRenameMember = () =>
-  useAdminMutation(({ id, displayName }: { id: string; displayName: string }) =>
-    renameMember(id, displayName),
+  useAdminMutation(
+    ({ id, displayName }: { id: string; displayName: string }) => renameMember(id, displayName),
+    { refreshSelf: true },
   )
 export const useDeleteMember = () => useAdminMutation(deleteMember)
 
