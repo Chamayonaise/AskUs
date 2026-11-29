@@ -1,0 +1,2 @@
+-- Données de développement local (rejouées par `npm run db:reset`).
+-- Phase 2 : membres de test + banque de questions de secours.

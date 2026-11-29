@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Front (lint, format, types, tests, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: http://127.0.0.1:54321
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+
+  database:
+    name: Base de données (migrations, pgTAP, types)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Démarrer Postgres et appliquer les migrations
+        run: npx supabase db start
+      - name: Lint SQL (plpgsql_check)
+        run: npm run db:lint
+      - name: Tests pgTAP
+        run: npm run db:test
+      - name: Types TypeScript à jour avec le schéma
+        run: |
+          npm run db:types
+          git diff --exit-code -- src/lib/database.types.ts || {
+            echo "::error::src/lib/database.types.ts n'est pas à jour. Lancer 'npm run db:types' et committer."
+            exit 1
+          }
