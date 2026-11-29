@@ -1,0 +1,29 @@
+import postgres from 'postgres'
+
+/**
+ * Prépare la base LOCALE pour les tests E2E : une question du jour connue, sans vote.
+ * Modifie les données : refuse de tourner ailleurs que sur la stack locale.
+ */
+export default async function globalSetup() {
+  const url = process.env.E2E_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
+  const host = new URL(url).hostname
+  if (host !== '127.0.0.1' && host !== 'localhost') {
+    throw new Error(`E2E : base ${host} refusée, seule la stack Supabase locale est autorisée.`)
+  }
+
+  const sql = postgres(url, { max: 1, onnotice: () => {} })
+  try {
+    await sql.begin(async (tx) => {
+      // Libère aujourd'hui : question de secours remise en banque, question programmée supprimée.
+      await tx`update public.questions set scheduled_date = null
+               where is_fallback and scheduled_date = private.today_paris()`
+      await tx`delete from public.questions
+               where not is_fallback and scheduled_date = private.today_paris()`
+      await tx`insert into public.questions (text, kind, author_id, scheduled_date)
+               select '[E2E] Qui est le plus susceptible de gagner ce test ?', 'single', m.id, private.today_paris()
+               from public.members m where m.email = 'emma@askus.local'`
+    })
+  } finally {
+    await sql.end()
+  }
+}

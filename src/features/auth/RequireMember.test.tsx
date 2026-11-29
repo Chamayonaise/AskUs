@@ -17,7 +17,7 @@ describe('accès aux pages', () => {
 
   it('affiche la question du jour à un membre connecté, avec son avatar', () => {
     renderApp('/', { auth: signedIn(), member: fakeMember({ display_name: 'Alice Martin' }) })
-    expect(screen.getByText('Question du jour')).toBeInTheDocument()
+    expect(screen.getByText("Pas de question aujourd'hui")).toBeInTheDocument()
     expect(screen.getByLabelText('Alice Martin')).toHaveTextContent('AM')
     expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeInTheDocument()
   })

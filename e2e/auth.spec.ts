@@ -18,7 +18,7 @@ test('connexion, session conservée au rechargement, puis déconnexion', async (
 
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByText('Question du jour')).toBeVisible()
-  await expect(page.getByLabel('Bastien')).toBeVisible()
+  await expect(page.getByRole('banner').getByLabel('Bastien')).toBeVisible()
 
   await page.reload()
   await expect(page.getByText('Question du jour')).toBeVisible()

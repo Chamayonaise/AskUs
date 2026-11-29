@@ -5,6 +5,9 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { routes } from '@/app/router'
 import { AuthContext, type AuthState } from '@/features/auth/auth-context'
 import { currentMemberKey, type Member } from '@/features/auth/useCurrentMember'
+import type { MemberSummary, Question } from '@/features/questions/api'
+import { questionKeys } from '@/features/questions/hooks'
+import type { Pair, Vote } from '@/lib/results'
 
 export const TEST_USER_ID = 'b0000000-0000-4000-8000-000000000001'
 
@@ -29,16 +32,30 @@ type Options = {
   auth: AuthState
   /** Membre lié à la session (null = compte non membre). Ignoré hors session. */
   member?: Member | null
+  /** Question du jour en cache (null = pas de question aujourd'hui). */
+  today?: Question | null
+  members?: MemberSummary[]
+  pairs?: Record<string, Pair[]>
+  votes?: Record<string, Vote[]>
 }
 
 /** Rend l'app (vraies routes) à `path`, sans réseau : auth et membre sont injectés. */
-export function renderApp(path: string, { auth, member = null }: Options) {
+export function renderApp(
+  path: string,
+  { auth, member = null, today = null, members, pairs = {}, votes = {} }: Options,
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
   if (auth.status === 'signed-in') {
     queryClient.setQueryData(currentMemberKey(auth.session.user.id), member)
   }
+  queryClient.setQueryData(questionKeys.today, today)
+  if (members) queryClient.setQueryData(questionKeys.members, members)
+  for (const [id, list] of Object.entries(pairs))
+    queryClient.setQueryData(questionKeys.pairs(id), list)
+  for (const [id, list] of Object.entries(votes))
+    queryClient.setQueryData(questionKeys.votes(id), list)
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   const utils = render(
     <QueryClientProvider client={queryClient}>
@@ -47,7 +64,7 @@ export function renderApp(path: string, { auth, member = null }: Options) {
       </AuthContext>
     </QueryClientProvider>,
   )
-  return { ...utils, router }
+  return { ...utils, router, queryClient }
 }
 
 export const signedOut: AuthState = { status: 'signed-out', session: null }
@@ -56,3 +73,19 @@ export const signedIn = (email?: string): AuthState => ({
   status: 'signed-in',
   session: fakeSession(email),
 })
+
+export function fakeQuestion(overrides: Partial<Question> = {}): Question {
+  return {
+    id: 'q0000000-0000-4000-8000-000000000001',
+    text: 'Qui est le plus susceptible de rater son train ?',
+    kind: 'single',
+    scheduledDate: '2026-11-29',
+    isFallback: false,
+    authorId: 'a0000000-0000-4000-8000-000000000005',
+    authorName: 'Emma',
+    authorAvatarUrl: null,
+    hasVoted: false,
+    voterCount: 0,
+    ...overrides,
+  }
+}
