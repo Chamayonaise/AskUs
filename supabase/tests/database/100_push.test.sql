@@ -84,10 +84,10 @@ select is_empty('select 1 from private.push_log', 'avant 9 h : la journée n''es
 
 select results_eq(
   format('select title, body, url, tag from private.claim_daily_push(%L) order by sub_endpoint', tests.paris_at(9)),
-  $$values ('La question du jour est là'::text, 'Question de Alice : Question du jour'::text, '/'::text, 'daily'::text),
-           ('La question du jour est là', 'Question de Alice : Question du jour', '/', 'daily'),
-           ('La question du jour est là', 'Question de Alice : Question du jour', '/', 'daily')$$,
-  'à 9 h : un message par abonnement, avec l''auteur et le texte de la question'
+  $$values ('Ask Us !'::text, 'La question du jour est là !'::text, '/'::text, 'daily'::text),
+           ('Ask Us !', 'La question du jour est là !', '/', 'daily'),
+           ('Ask Us !', 'La question du jour est là !', '/', 'daily')$$,
+  'à 9 h : un message par abonnement (« Ask Us ! » / « La question du jour est là ! »)'
 );
 
 select is_empty(
@@ -106,8 +106,8 @@ create temp table claimed as
   select * from private.claim_daily_push(tests.paris_at(9));
 
 select ok(
-  (select bool_and(body like 'Question de ChatGPT : %') from claimed where tag = 'daily'),
-  'question de secours annoncée comme « Question de ChatGPT »'
+  (select count(*) = 3 from claimed where tag = 'daily'),
+  'jour sans question programmée : la question de secours est tirée et annoncée à tous'
 );
 select results_eq(
   $$select sub_endpoint, body, url from claimed where tag = 'admin-fallback'$$,
