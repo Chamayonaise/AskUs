@@ -1,6 +1,9 @@
+import { useMemberPhoto } from '@/features/members/photos'
 import { cn } from '@/lib/utils'
 
 type Props = {
+  /** Pour afficher la photo du membre si l'admin (ou lui) en a mis une. */
+  memberId?: string | null
   name: string
   avatarUrl?: string | null
   className?: string
@@ -17,7 +20,9 @@ function initials(name: string) {
     .join('')
 }
 
-export function MemberAvatar({ name, avatarUrl, className, decorative = false }: Props) {
+export function MemberAvatar({ memberId, name, avatarUrl, className, decorative = false }: Props) {
+  const photo = useMemberPhoto(memberId)
+  const src = photo ?? avatarUrl
   return (
     <span
       aria-hidden={decorative || undefined}
@@ -26,13 +31,8 @@ export function MemberAvatar({ name, avatarUrl, className, decorative = false }:
         className,
       )}
     >
-      {avatarUrl ? (
-        <img
-          src={avatarUrl}
-          alt={name}
-          className="size-full object-cover"
-          referrerPolicy="no-referrer"
-        />
+      {src ? (
+        <img src={src} alt={name} className="size-full object-cover" referrerPolicy="no-referrer" />
       ) : (
         <span aria-label={name}>{initials(name)}</span>
       )}

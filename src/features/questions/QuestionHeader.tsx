@@ -22,6 +22,7 @@ export function QuestionHeader({ question, label }: { question: Question; label:
           <>
             <MemberAvatar
               decorative
+              memberId={question.authorId}
               name={question.authorName}
               avatarUrl={question.authorAvatarUrl}
               className="size-6 text-[0.6rem]"

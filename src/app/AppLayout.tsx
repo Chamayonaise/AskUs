@@ -46,7 +46,11 @@ export function AppLayout() {
               </Link>
             )}
             <Link to="/reglages" aria-label="Réglages" title="Réglages" className="rounded-full">
-              <MemberAvatar name={member.display_name} avatarUrl={member.avatar_url} />
+              <MemberAvatar
+                memberId={member.id}
+                name={member.display_name}
+                avatarUrl={member.avatar_url}
+              />
             </Link>
           </div>
         )}

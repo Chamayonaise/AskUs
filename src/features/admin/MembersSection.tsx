@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { Button } from '@/components/ui/button'
+import { PhotoPicker } from '@/features/members/PhotoPicker'
 import { ADMIN_ERROR_MESSAGES, type AdminMember } from './api'
 import {
   adminErrorReason,
@@ -47,7 +48,12 @@ function MemberRow({ member, isSelf }: { member: AdminMember; isSelf: boolean })
   return (
     <article className="flex flex-col gap-2 p-3" aria-label={member.display_name}>
       <div className="flex items-center gap-3">
-        <MemberAvatar name={member.display_name} avatarUrl={member.avatar_url} decorative />
+        <MemberAvatar
+          memberId={member.id}
+          name={member.display_name}
+          avatarUrl={member.avatar_url}
+          decorative
+        />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-semibold">
             {member.display_name}
@@ -135,6 +141,8 @@ function MemberRow({ member, isSelf }: { member: AdminMember; isSelf: boolean })
           </Button>
         </div>
       )}
+
+      {mode === 'view' && <PhotoPicker memberId={member.id} name={member.display_name} />}
 
       {reason && <ErrorMessage>{ADMIN_ERROR_MESSAGES[reason]}</ErrorMessage>}
     </article>

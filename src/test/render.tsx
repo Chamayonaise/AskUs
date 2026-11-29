@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { routes } from '@/app/router'
 import { AuthContext, type AuthState } from '@/features/auth/auth-context'
 import { currentMemberKey, type Member } from '@/features/auth/useCurrentMember'
+import { memberPhotosKey } from '@/features/members/photos'
 import type { MemberSummary, Question } from '@/features/questions/api'
 import { questionKeys } from '@/features/questions/hooks'
 import type { Pair, Vote } from '@/lib/results'
@@ -63,6 +64,8 @@ export function renderApp(
   if (auth.status === 'signed-in') {
     queryClient.setQueryData(currentMemberKey(auth.session.user.id), member)
   }
+  // Pas de photos par défaut (évite une requête réseau dans chaque test).
+  queryClient.setQueryData(memberPhotosKey, new Map())
   queryClient.setQueryData(questionKeys.today, today)
   if (members) queryClient.setQueryData(questionKeys.members, members)
   for (const [id, list] of Object.entries(pairs))

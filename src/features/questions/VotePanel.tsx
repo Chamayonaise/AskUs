@@ -90,12 +90,14 @@ export function VotePanel({
                   <span className="flex -space-x-2">
                     <MemberAvatar
                       decorative
+                      memberId={pair.member_a}
                       name={name(pair.member_a)}
                       avatarUrl={byId.get(pair.member_a)?.avatar_url}
                       className="ring-2 ring-background"
                     />
                     <MemberAvatar
                       decorative
+                      memberId={pair.member_b}
                       name={name(pair.member_b)}
                       avatarUrl={byId.get(pair.member_b)?.avatar_url}
                       className="ring-2 ring-background"
@@ -128,6 +130,7 @@ export function VotePanel({
                 >
                   <MemberAvatar
                     decorative
+                    memberId={member.id}
                     name={member.display_name}
                     avatarUrl={member.avatar_url}
                     className="size-14 text-lg"

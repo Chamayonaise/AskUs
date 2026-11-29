@@ -3,6 +3,33 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      member_photos: {
+        Row: {
+          member_id: string
+          photo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          member_id: string
+          photo: string
+          updated_at?: string
+        }
+        Update: {
+          member_id?: string
+          photo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'member_photos_member_id_fkey'
+            columns: ['member_id']
+            isOneToOne: true
+            referencedRelation: 'members'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       members: {
         Row: {
           avatar_url: string | null
@@ -298,6 +325,7 @@ export type Database = {
         }
       }
       current_day: { Args: Record<PropertyKey, never>; Returns: string }
+      delete_member_photo: { Args: { p_member_id: string }; Returns: undefined }
       get_history: {
         Args: { p_before?: string; p_limit?: number }
         Returns: Database['public']['CompositeTypes']['question_summary'][]
@@ -353,6 +381,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      list_member_photos: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          data_url: string
+          member_id: string
+          updated_at: string
+        }[]
+      }
       my_upcoming_questions: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -375,6 +411,7 @@ export type Database = {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string; p_user_agent?: string }
         Returns: undefined
       }
+      set_member_photo: { Args: { p_member_id: string; p_photo: string }; Returns: undefined }
       taken_dates: { Args: { p_from: string; p_to: string }; Returns: string[] }
     }
     Enums: {

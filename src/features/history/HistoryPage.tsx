@@ -103,6 +103,7 @@ function HistoryItem({ question, withYear }: { question: Question; withYear: boo
             <>
               <MemberAvatar
                 decorative
+                memberId={question.authorId}
                 name={question.authorName}
                 avatarUrl={question.authorAvatarUrl}
                 className="size-4 text-[0.5rem]"

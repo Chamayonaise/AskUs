@@ -8,6 +8,7 @@
 -- comptes), pour que data.sql recharge exactement l'état sauvegardé.
 
 truncate table
+  public.member_photos,
   public.votes,
   public.question_pairs,
   public.push_subscriptions,

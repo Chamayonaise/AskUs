@@ -4,6 +4,7 @@ import { MemberAvatar } from '@/components/MemberAvatar'
 import { Button } from '@/components/ui/button'
 import { signOut } from '@/features/auth/auth-api'
 import { useCurrentMember } from '@/features/auth/useCurrentMember'
+import { PhotoPicker } from '@/features/members/PhotoPicker'
 import { InstallHelp } from '@/features/push/InstallHelp'
 import { NotificationsSetting } from '@/features/push/NotificationsSetting'
 
@@ -18,6 +19,7 @@ export function SettingsPage() {
       {member && (
         <div className="flex items-center gap-3">
           <MemberAvatar
+            memberId={member.id}
             name={member.display_name}
             avatarUrl={member.avatar_url}
             className="size-12"
@@ -29,6 +31,7 @@ export function SettingsPage() {
           </div>
         </div>
       )}
+      {member && <PhotoPicker memberId={member.id} name={member.display_name} />}
 
       <section className="flex flex-col gap-3" aria-labelledby="settings-notifications">
         <h2 id="settings-notifications" className="text-lg font-bold">

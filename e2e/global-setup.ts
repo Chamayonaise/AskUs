@@ -27,6 +27,8 @@ export default async function globalSetup() {
       await tx`delete from public.questions
                where is_fallback and scheduled_date is null and text like '[E2E]%'`
       await tx`update private.settings set invite_code = null, invite_max_members = null`
+      await tx`delete from public.member_photos
+               where member_id = (select id from public.members where display_name = 'Gaspard')`
       // Alice n'a voté sur aucun jour passé (test du vote rattrapé depuis l'historique).
       await tx`delete from public.votes
                where voter_id = (select id from public.members where email = 'alice@askus.local')

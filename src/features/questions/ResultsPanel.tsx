@@ -72,6 +72,7 @@ export function ResultsPanel({ question, members, pairs, votes, currentMemberId 
                     <MemberAvatar
                       decorative
                       key={id}
+                      memberId={id}
                       name={name(id)}
                       avatarUrl={byId.get(id)?.avatar_url}
                       className="ring-2 ring-background"

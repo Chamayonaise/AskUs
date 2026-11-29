@@ -20,6 +20,19 @@ test('administration : état, invitations et banque de secours', async ({ page }
   await expect(invitations.getByRole('status')).toContainText('Invitations fermées.')
   await expect(invitations.getByRole('button', { name: 'Ouvrir les invitations' })).toBeVisible()
 
+  // Photo d'un membre : envoi (recadrée et réduite par le navigateur), affichage, retrait.
+  const gaspard = page
+    .getByRole('region', { name: 'Membres' })
+    .getByRole('article', { name: 'Gaspard' })
+  await gaspard.getByLabel('Photo de Gaspard').setInputFiles('e2e/fixtures/avatar.jpg')
+  // Avatar décoratif (masqué aux lecteurs d'écran) : on le cible par son attribut alt.
+  await expect(gaspard.locator('img[alt="Gaspard"]')).toHaveAttribute(
+    'src',
+    /^data:image\/jpeg;base64,/,
+  )
+  await gaspard.getByRole('button', { name: 'Retirer la photo' }).click()
+  await expect(gaspard.getByRole('button', { name: 'Ajouter une photo' })).toBeVisible()
+
   // Banque de secours : ajout (doublon ignoré), recherche, suppression.
   const bank = page.getByRole('region', { name: 'Banque de secours' })
   await bank
