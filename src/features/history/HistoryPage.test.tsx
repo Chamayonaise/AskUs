@@ -17,7 +17,7 @@ const auth = signedIn()
 const member = fakeMember()
 
 describe('historique', () => {
-  it('liste les jours passés avec auteur, badge « À voter » et lien vers la question', () => {
+  it('liste les jours passés avec auteur, badge « À voter » et lien vers la question', async () => {
     renderApp('/historique', {
       auth,
       member,
@@ -37,7 +37,7 @@ describe('historique', () => {
       ],
     })
 
-    const items = screen.getAllByRole('link', { name: /\?/ })
+    const items = await screen.findAllByRole('link', { name: /\?/ })
     expect(items).toHaveLength(2)
     expect(items[0]).toHaveAttribute('href', '/q/2026-11-28')
     expect(items[0]).toHaveTextContent('samedi 28 novembre')
@@ -48,7 +48,7 @@ describe('historique', () => {
     expect(within(items[1]!).queryByText('À voter')).not.toBeInTheDocument()
   })
 
-  it('affiche l’année pour les jours d’une autre année que le plus récent', () => {
+  it('affiche l’année pour les jours d’une autre année que le plus récent', async () => {
     renderApp('/historique', {
       auth,
       member,
@@ -59,14 +59,14 @@ describe('historique', () => {
         ],
       ],
     })
-    const items = screen.getAllByRole('link', { name: /train/ })
+    const items = await screen.findAllByRole('link', { name: /train/ })
     expect(items[0]).not.toHaveTextContent('2027')
     expect(items[1]).toHaveTextContent('31 décembre 2026')
   })
 
-  it('état vide', () => {
+  it('état vide', async () => {
     renderApp('/historique', { auth, member, history: [[]] })
-    expect(screen.getByText(/Pas encore d'historique/)).toBeInTheDocument()
+    expect(await screen.findByText(/Pas encore d'historique/)).toBeInTheDocument()
   })
 
   it('charge les jours précédents à partir de la dernière date reçue', async () => {
@@ -81,7 +81,7 @@ describe('historique', () => {
     ])
     renderApp('/historique', { auth, member, history: [page] })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Voir les jours précédents' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Voir les jours précédents' }))
 
     expect(fetchHistoryMock).toHaveBeenCalledWith('2026-11-09')
     expect(await screen.findByText('Très ancienne ?')).toBeInTheDocument()
@@ -92,7 +92,7 @@ describe('historique', () => {
 })
 
 describe('question passée (/q/:date)', () => {
-  it('affiche la question avec un retour vers l’historique', () => {
+  it('affiche la question avec un retour vers l’historique', async () => {
     renderApp('/q/2026-11-28', {
       auth,
       member,
@@ -102,7 +102,7 @@ describe('question passée (/q/:date)', () => {
       },
       members: [],
     })
-    expect(screen.getByRole('heading', { name: 'Hier ?' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Hier ?' })).toBeInTheDocument()
     expect(screen.getByText(/Question passée/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: "Retour à l'historique" })).toHaveAttribute(
       'href',
@@ -110,14 +110,18 @@ describe('question passée (/q/:date)', () => {
     )
   })
 
-  it('jour sans question', () => {
+  it('jour sans question', async () => {
     renderApp('/q/2026-10-01', { auth, member, byDate: { '2026-10-01': null } })
-    expect(screen.getByRole('heading', { name: 'Pas de question ce jour-là' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Pas de question ce jour-là' }),
+    ).toBeInTheDocument()
   })
 
-  it('date invalide', () => {
+  it('date invalide', async () => {
     renderApp('/q/n-importe-quoi', { auth, member })
-    expect(screen.getByRole('heading', { name: 'Pas de question ce jour-là' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Pas de question ce jour-là' }),
+    ).toBeInTheDocument()
   })
 
   it('la date du jour renvoie vers la question du jour', async () => {
@@ -132,9 +136,10 @@ describe('question passée (/q/:date)', () => {
 })
 
 describe('navigation', () => {
-  it('barre du bas avec l’onglet actif', () => {
+  it('barre du bas avec l’onglet actif', async () => {
     renderApp('/historique', { auth, member, history: [[]] })
-    const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
+    const nav = await screen.findByRole('navigation', { name: 'Navigation principale' })
+    await screen.findByText(/Pas encore d'historique/)
     expect(within(nav).getByRole('link', { name: 'Historique' })).toHaveAttribute(
       'aria-current',
       'page',

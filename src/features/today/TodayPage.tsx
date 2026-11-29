@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { questionKeys, useTodayQuestion } from '@/features/questions/hooks'
+import { PushPrompt } from '@/features/push/PushPrompt'
 import { QuestionView } from '@/features/questions/QuestionView'
 
 export function TodayPage() {
@@ -44,6 +45,13 @@ export function TodayPage() {
   }
 
   return (
-    <QuestionView question={today.data} questionKey={questionKeys.today} label="Question du jour" />
+    <>
+      <PushPrompt />
+      <QuestionView
+        question={today.data}
+        questionKey={questionKeys.today}
+        label="Question du jour"
+      />
+    </>
   )
 }

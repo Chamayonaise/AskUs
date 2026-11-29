@@ -19,7 +19,7 @@ describe('accès aux pages', () => {
     renderApp('/', { auth: signedIn(), member: fakeMember({ display_name: 'Alice Martin' }) })
     expect(screen.getByText("Pas de question aujourd'hui")).toBeInTheDocument()
     expect(screen.getByLabelText('Alice Martin')).toHaveTextContent('AM')
-    expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Réglages' })).toHaveAttribute('href', '/reglages')
   })
 
   it('bloque un compte connecté qui n’est pas membre', () => {

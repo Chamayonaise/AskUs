@@ -364,6 +364,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      save_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string; p_user_agent?: string }
+        Returns: undefined
+      }
       taken_dates: { Args: { p_from: string; p_to: string }; Returns: string[] }
     }
     Enums: {

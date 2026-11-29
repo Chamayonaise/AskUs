@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { disablePush } from '@/features/push/push'
 
 /** Chemin interne sûr vers lequel revenir après connexion (évite les redirections ouvertes). */
 export function safeNextPath(raw: string | null | undefined): string {
@@ -30,6 +31,9 @@ export async function signInWithGoogle(
 }
 
 export async function signOut() {
+  // D'abord désabonner l'appareil (il faut encore la session pour l'oublier en base) :
+  // le prochain compte connecté ici ne recevra pas les notifications du précédent.
+  await disablePush().catch(() => undefined)
   const { error } = await supabase.auth.signOut()
   if (error) throw error
 }

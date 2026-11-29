@@ -23,6 +23,8 @@ test('connexion, session conservée au rechargement, puis déconnexion', async (
   await page.reload()
   await expect(page.getByText('Question du jour')).toBeVisible()
 
+  await page.getByRole('banner').getByRole('link', { name: 'Réglages' }).click()
+  await expect(page.getByRole('heading', { name: 'Réglages' })).toBeVisible()
   await page.getByRole('button', { name: 'Se déconnecter' }).click()
   await expect(page).toHaveURL(/\/login/)
   await expect(page.getByRole('button', { name: 'Se connecter avec Google' })).toBeVisible()

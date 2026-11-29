@@ -81,3 +81,9 @@ select u.id::text, u.id, jsonb_build_object('sub', u.id::text, 'email', u.email,
        'email', now(), now(), now()
 from auth.users u
 where u.email like '%@askus.local';
+
+-- Edge Functions locales, vues depuis le conteneur Postgres (pg_net) : passe par Kong
+-- (alias « kong » : les noms de conteneur contiennent des « _ », refusés par certains résolveurs).
+update private.settings s
+   set functions_url = 'http://kong:8000/functions/v1'
+ where s.id;

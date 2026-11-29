@@ -20,6 +20,3 @@ export function AdminPage() {
     </div>
   )
 }
-
-// Chargé à la demande par le routeur (seul l'admin y va).
-export { AdminPage as Component }

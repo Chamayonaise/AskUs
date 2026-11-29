@@ -467,6 +467,14 @@
     // },
   },
 
+  // Edge Functions. send-daily-push est appelée par pg_net sans JWT : c'est la base qui décide
+  // d'envoyer (private.claim_daily_push, une fois par jour), voir la migration push.
+  "functions": {
+    "send-daily-push": {
+      "verify_jwt": false,
+    },
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
