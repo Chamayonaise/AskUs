@@ -1,5 +1,9 @@
 import { z } from 'zod'
 
+// Pas de compilation à la volée (new Function) : interdite par la Content-Security-Policy
+// (script-src 'self'), elle déclencherait un rapport de violation à chaque chargement.
+z.config({ jitless: true })
+
 export const TEXT_MIN = 5
 export const TEXT_MAX = 280
 export const PAIRS_MIN = 2
