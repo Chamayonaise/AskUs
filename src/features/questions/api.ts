@@ -56,6 +56,26 @@ export async function fetchTodayQuestion(): Promise<Question | null> {
   return row ? parseQuestion(row) : null
 }
 
+export const HISTORY_PAGE_SIZE = 20
+
+/** Jours passés (hors aujourd'hui), du plus récent au plus ancien. */
+export async function fetchHistory(before: string | null): Promise<Question[]> {
+  const { data, error } = await supabase.rpc('get_history', {
+    p_limit: HISTORY_PAGE_SIZE,
+    ...(before ? { p_before: before } : {}),
+  })
+  if (error) throw error
+  return data.map(parseQuestion)
+}
+
+/** Question publiée d'un jour donné (null si aucune, ou si elle n'est pas encore publiée). */
+export async function fetchQuestionByDate(date: string): Promise<Question | null> {
+  const { data, error } = await supabase.rpc('get_question', { p_date: date })
+  if (error) throw error
+  const row = data[0]
+  return row ? parseQuestion(row) : null
+}
+
 export async function fetchMembers(): Promise<MemberSummary[]> {
   const { data, error } = await supabase
     .from('members')

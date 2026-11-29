@@ -1,19 +1,30 @@
-import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryKey,
+} from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import {
   castVote,
   CastVoteFailure,
+  fetchHistory,
   fetchMembers,
   fetchPairs,
+  fetchQuestionByDate,
   fetchTodayQuestion,
   fetchVotes,
+  HISTORY_PAGE_SIZE,
   type Question,
   type VoteChoice,
 } from './api'
 
 export const questionKeys = {
   today: ['question', 'today'] as const,
+  byDate: (date: string) => ['question', 'date', date] as const,
+  history: ['history'] as const,
   members: ['members'] as const,
   pairs: (questionId: string) => ['pairs', questionId] as const,
   votes: (questionId: string) => ['votes', questionId] as const,
@@ -21,6 +32,27 @@ export const questionKeys = {
 
 export function useTodayQuestion() {
   return useQuery({ queryKey: questionKeys.today, queryFn: fetchTodayQuestion })
+}
+
+export function useQuestionByDate(date: string, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: questionKeys.byDate(date),
+    queryFn: () => fetchQuestionByDate(date),
+    enabled,
+  })
+}
+
+/** Historique paginé par curseur : la page suivante commence avant la dernière date reçue. */
+export function useHistory() {
+  return useInfiniteQuery({
+    queryKey: questionKeys.history,
+    queryFn: ({ pageParam }) => fetchHistory(pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) =>
+      lastPage.length < HISTORY_PAGE_SIZE
+        ? undefined
+        : (lastPage.at(-1)?.scheduledDate ?? undefined),
+  })
 }
 
 export function useMembers() {
@@ -72,6 +104,8 @@ export function useCastVote(question: Question, questionKey: QueryKey) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: questionKey }),
         queryClient.invalidateQueries({ queryKey: questionKeys.votes(question.id) }),
+        // Badge « À voter » et nombre de votants de l'historique.
+        queryClient.invalidateQueries({ queryKey: questionKeys.history }),
       ]),
   })
 }

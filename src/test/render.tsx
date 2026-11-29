@@ -37,12 +37,25 @@ type Options = {
   members?: MemberSummary[]
   pairs?: Record<string, Pair[]>
   votes?: Record<string, Vote[]>
+  /** Pages de l'historique déjà chargées (une page par tableau). */
+  history?: Question[][]
+  /** Questions par date (/q/:date), null = pas de question ce jour-là. */
+  byDate?: Record<string, Question | null>
 }
 
 /** Rend l'app (vraies routes) à `path`, sans réseau : auth et membre sont injectés. */
 export function renderApp(
   path: string,
-  { auth, member = null, today = null, members, pairs = {}, votes = {} }: Options,
+  {
+    auth,
+    member = null,
+    today = null,
+    members,
+    pairs = {},
+    votes = {},
+    history,
+    byDate = {},
+  }: Options,
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -56,6 +69,17 @@ export function renderApp(
     queryClient.setQueryData(questionKeys.pairs(id), list)
   for (const [id, list] of Object.entries(votes))
     queryClient.setQueryData(questionKeys.votes(id), list)
+  for (const [date, question] of Object.entries(byDate)) {
+    queryClient.setQueryData(questionKeys.byDate(date), question)
+  }
+  if (history) {
+    queryClient.setQueryData(questionKeys.history, {
+      pages: history,
+      pageParams: history.map((_, index) =>
+        index === 0 ? null : (history[index - 1]?.at(-1)?.scheduledDate ?? null),
+      ),
+    })
+  }
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   const utils = render(
     <QueryClientProvider client={queryClient}>

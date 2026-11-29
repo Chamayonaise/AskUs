@@ -284,6 +284,16 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_question: {
+        Args: { p_date: string }
+        Returns: Database['public']['CompositeTypes']['question_summary'][]
+        SetofOptions: {
+          from: '*'
+          to: 'question_summary'
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       get_today_question: {
         Args: Record<PropertyKey, never>
         Returns: Database['public']['CompositeTypes']['question_summary'][]
