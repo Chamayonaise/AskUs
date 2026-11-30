@@ -24,7 +24,7 @@ export default defineConfig({
       manifest: {
         name: 'Ask Us',
         short_name: 'Ask Us',
-        description: 'La question du jour de la coloc.',
+        description: 'La question du jour entre amis.',
         lang: 'fr',
         start_url: '/',
         scope: '/',
