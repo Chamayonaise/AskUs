@@ -42,6 +42,12 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: 'membre/:id',
+            lazy: async () => ({
+              Component: (await import('@/features/stats/MemberPage')).MemberPage,
+            }),
+          },
+          {
             path: 'admin',
             lazy: async () => ({
               Component: (await import('@/features/admin/AdminPage')).AdminPage,

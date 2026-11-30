@@ -8,6 +8,8 @@ import { currentMemberKey, type Member } from '@/features/auth/useCurrentMember'
 import { memberPhotosKey } from '@/features/members/photos'
 import type { MemberSummary, Question } from '@/features/questions/api'
 import { questionKeys } from '@/features/questions/hooks'
+import type { MemberStats } from '@/features/stats/api'
+import { statsKeys } from '@/features/stats/hooks'
 import type { Pair, Vote } from '@/lib/results'
 
 export const TEST_USER_ID = 'b0000000-0000-4000-8000-000000000001'
@@ -42,6 +44,8 @@ type Options = {
   history?: Question[][]
   /** Questions par date (/q/:date), null = pas de question ce jour-là. */
   byDate?: Record<string, Question | null>
+  /** Statistiques par membre (/membre/:id). */
+  stats?: Record<string, MemberStats>
 }
 
 /** Rend l'app (vraies routes) à `path`, sans réseau : auth et membre sont injectés. */
@@ -56,6 +60,7 @@ export function renderApp(
     votes = {},
     history,
     byDate = {},
+    stats = {},
   }: Options,
 ) {
   const queryClient = new QueryClient({
@@ -74,6 +79,9 @@ export function renderApp(
     queryClient.setQueryData(questionKeys.votes(id), list)
   for (const [date, question] of Object.entries(byDate)) {
     queryClient.setQueryData(questionKeys.byDate(date), question)
+  }
+  for (const [memberId, value] of Object.entries(stats)) {
+    queryClient.setQueryData(statsKeys.member(memberId), value)
   }
   if (history) {
     queryClient.setQueryData(questionKeys.history, {

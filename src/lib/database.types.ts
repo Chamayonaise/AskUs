@@ -404,6 +404,7 @@ export type Database = {
           updated_at: string
         }[]
       }
+      member_stats: { Args: { p_member_id: string }; Returns: Json }
       my_upcoming_questions: {
         Args: Record<PropertyKey, never>
         Returns: {

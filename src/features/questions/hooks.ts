@@ -6,6 +6,7 @@ import {
   type QueryKey,
 } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { statsKeys } from '@/features/stats/hooks'
 import { supabase } from '@/lib/supabase'
 import {
   castVote,
@@ -106,6 +107,8 @@ export function useCastVote(question: Question, questionKey: QueryKey) {
         queryClient.invalidateQueries({ queryKey: questionKeys.votes(question.id) }),
         // Badge « À voter » et nombre de votants de l'historique.
         queryClient.invalidateQueries({ queryKey: questionKeys.history }),
+        // Un vote débloque une question de plus dans les statistiques.
+        queryClient.invalidateQueries({ queryKey: statsKeys.all }),
       ]),
   })
 }

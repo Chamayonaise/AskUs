@@ -1,6 +1,7 @@
-import { Camera } from 'lucide-react'
+import { Camera, ChartColumn } from 'lucide-react'
+import { Link } from 'react-router'
 import { MemberAvatar } from '@/components/MemberAvatar'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import type { Member } from '@/features/auth/useCurrentMember'
 import { usePhotoEditor } from '@/features/members/usePhotoEditor'
 
@@ -38,6 +39,13 @@ export function ProfileCard({ member }: { member: Member }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
+        <Link
+          to={`/membre/${member.id}`}
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+        >
+          <ChartColumn />
+          Mes statistiques
+        </Link>
         <Button variant="outline" size="sm" disabled={editor.uploading} onClick={editor.open}>
           <Camera />
           {editor.uploading

@@ -1,4 +1,5 @@
 import { Sparkles } from 'lucide-react'
+import { Link } from 'react-router'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { formatQuestionDate } from '@/lib/dates'
 import type { Question } from './api'
@@ -28,7 +29,17 @@ export function QuestionHeader({ question, label }: { question: Question; label:
               className="size-6 text-[0.6rem]"
             />
             <span>
-              Question de <span className="font-medium text-foreground">{question.authorName}</span>
+              Question de{' '}
+              {question.authorId ? (
+                <Link
+                  to={`/membre/${question.authorId}`}
+                  className="font-medium text-foreground underline-offset-4 hover:underline"
+                >
+                  {question.authorName}
+                </Link>
+              ) : (
+                <span className="font-medium text-foreground">{question.authorName}</span>
+              )}
             </span>
           </>
         )}

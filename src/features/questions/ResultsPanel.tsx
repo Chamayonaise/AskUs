@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { MemberAvatar } from '@/components/MemberAvatar'
+import { MemberLink } from '@/components/MemberLink'
 import { computeResults, type Pair, type Vote } from '@/lib/results'
 import { cn } from '@/lib/utils'
 import type { MemberSummary, Question } from './api'
@@ -69,12 +69,13 @@ export function ResultsPanel({ question, members, pairs, votes, currentMemberId 
                 </span>
                 <span className="flex shrink-0 -space-x-2">
                   {entry.memberIds.map((id) => (
-                    <MemberAvatar
-                      decorative
+                    <MemberLink
                       key={id}
-                      memberId={id}
-                      name={name(id)}
-                      avatarUrl={byId.get(id)?.avatar_url}
+                      member={{
+                        id,
+                        display_name: name(id),
+                        avatar_url: byId.get(id)?.avatar_url ?? null,
+                      }}
                       className="ring-2 ring-background"
                     />
                   ))}
