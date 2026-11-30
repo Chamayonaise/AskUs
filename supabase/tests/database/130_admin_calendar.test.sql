@@ -45,7 +45,7 @@ select is(tests.cal(1), (select question_id from cal where day = private.today_p
 
 select tests.login_as('chloe');
 select is_empty(
-  format('select 1 from public.questions where id = %L', (select question_id from cal where day = private.today_paris() + 1)),
+  format('select 1 from public.questions where id = %1$L or fallback_id = %1$L', (select question_id from cal where day = private.today_paris() + 1)),
   'un membre ne voit pas les questions prévues'
 );
 
@@ -58,7 +58,7 @@ select isnt(
 );
 select tests.logout();
 select is(
-  (select count(*)::int from private.fallback_plan) - (select count(distinct question_id)::int from private.fallback_plan),
+  (select count(*)::int from private.fallback_plan) - (select count(distinct fallback_id)::int from private.fallback_plan),
   0,
   'toujours sans doublon après un nouveau tirage'
 );
@@ -99,7 +99,7 @@ select results_eq(
 );
 select tests.logout();
 select is_empty(
-  'select 1 from private.fallback_plan where question_id = (select id from planned2)',
+  'select 1 from private.fallback_plan where fallback_id = (select id from planned2)',
   'la question de secours retourne dans la banque'
 );
 
@@ -108,7 +108,12 @@ delete from public.questions where id = tests.q('today');
 select tests.login_as('alice');
 create temp table planned0 as select tests.cal(0) as id;
 select tests.logout();
-select is(private.assign_daily_question(), (select id from planned0), 'la question prévue pour aujourd''hui est publiée');
+create temp table published0 as select private.assign_daily_question(tests.g('g1')) as id;
+select is(
+  (select q.fallback_id from public.questions q where q.id = (select id from published0)),
+  (select id from planned0),
+  'la question prévue pour aujourd''hui est publiée'
+);
 select is_empty(
   format('select 1 from private.fallback_plan where day <= %L', private.today_paris()),
   'les réservations passées sont nettoyées'

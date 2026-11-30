@@ -16,7 +16,17 @@ export default defineConfig({
     locale: 'fr-FR',
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'mobile', use: { ...devices['Pixel 7'] } }],
+  projects: [
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testIgnore: 'groups.spec.ts' },
+    // Le groupe actif est enregistré en base pour le compte : changer celui d'Alice pendant
+    // que d'autres tests l'utilisent les perturberait. Ce test passe donc après tous les autres.
+    {
+      name: 'mobile-groups',
+      use: { ...devices['Pixel 7'] },
+      testMatch: 'groups.spec.ts',
+      dependencies: ['mobile'],
+    },
+  ],
   webServer: {
     command: `npx vite --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,

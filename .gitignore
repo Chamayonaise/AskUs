@@ -36,6 +36,7 @@ test-results
 # Docs locales (non versionnées)
 CLAUDE.md
 ARCHITECTURE.md
+PLAN_MULTI_GROUPES.md
 
 # Photos personnelles (jamais dans le dépôt public)
 photos/

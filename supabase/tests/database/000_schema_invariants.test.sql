@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(6);
+select plan(7);
 
 -- 1. Aucune table de public sans RLS.
 select is_empty(
@@ -42,7 +42,26 @@ select is_empty(
   'anon ne peut exécuter aucune fonction de public'
 );
 
--- 4 à 6. Les droits par défaut de la migration baseline s'appliquent bien
+-- 4. Plusieurs groupes : toute table de données de public porte un group_id NOT NULL
+-- (isolation garantie par la RLS et les clés étrangères composites). Exceptions : les tables
+-- rattachées à un seul membre (le groupe vient du membre).
+select is_empty(
+  $$
+    select c.relname
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and c.relkind in ('r', 'p')
+      and c.relname not in ('push_subscriptions', 'member_photos')
+      and not exists (
+        select 1 from pg_attribute a
+        where a.attrelid = c.oid and a.attname = 'group_id' and a.attnotnull and not a.attisdropped
+      )
+  $$,
+  'toute table de public (hors tables rattachées à un membre) a un group_id NOT NULL'
+);
+
+-- 5 à 7. Les droits par défaut de la migration baseline s'appliquent bien
 -- aux objets créés ensuite (on crée des objets jetables, annulés par le rollback).
 create table public.__privileges_probe (id int);
 create function public.__privileges_probe_fn() returns int language sql as 'select 1';

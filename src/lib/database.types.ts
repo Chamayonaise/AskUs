@@ -36,6 +36,7 @@ export type Database = {
           created_at: string
           display_name: string
           email: string | null
+          group_id: string
           id: string
           is_admin: boolean
           user_id: string | null
@@ -46,6 +47,7 @@ export type Database = {
           created_at?: string
           display_name: string
           email?: string | null
+          group_id?: string
           id?: string
           is_admin?: boolean
           user_id?: string | null
@@ -55,6 +57,7 @@ export type Database = {
           created_at?: string
           display_name?: string
           email?: string | null
+          group_id?: string
           id?: string
           is_admin?: boolean
           user_id?: string | null
@@ -102,6 +105,7 @@ export type Database = {
       }
       question_pairs: {
         Row: {
+          group_id: string
           id: string
           member_a: string
           member_b: string
@@ -109,12 +113,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          group_id: string
           id?: string
           member_a: string
           member_b: string
           question_id: string
         }
         Update: {
+          group_id?: string
           id?: string
           member_a?: string
           member_b?: string
@@ -123,24 +129,24 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'question_pairs_member_a_fkey'
-            columns: ['member_a']
+            columns: ['group_id', 'member_a']
             isOneToOne: false
             referencedRelation: 'members'
-            referencedColumns: ['id']
+            referencedColumns: ['group_id', 'id']
           },
           {
             foreignKeyName: 'question_pairs_member_b_fkey'
-            columns: ['member_b']
+            columns: ['group_id', 'member_b']
             isOneToOne: false
             referencedRelation: 'members'
-            referencedColumns: ['id']
+            referencedColumns: ['group_id', 'id']
           },
           {
-            foreignKeyName: 'question_pairs_question_id_fkey'
-            columns: ['question_id']
+            foreignKeyName: 'question_pairs_question_fkey'
+            columns: ['group_id', 'question_id']
             isOneToOne: false
             referencedRelation: 'questions'
-            referencedColumns: ['id']
+            referencedColumns: ['group_id', 'id']
           },
         ]
       }
@@ -148,44 +154,51 @@ export type Database = {
         Row: {
           author_id: string | null
           created_at: string
+          fallback_id: string | null
+          group_id: string
           id: string
           is_fallback: boolean
           kind: Database['public']['Enums']['question_kind']
-          scheduled_date: string | null
+          scheduled_date: string
           text: string
         }
         ComputedFields: never
         Insert: {
           author_id?: string | null
           created_at?: string
+          fallback_id?: string | null
+          group_id: string
           id?: string
           is_fallback?: boolean
           kind?: Database['public']['Enums']['question_kind']
-          scheduled_date?: string | null
+          scheduled_date: string
           text: string
         }
         Update: {
           author_id?: string | null
           created_at?: string
+          fallback_id?: string | null
+          group_id?: string
           id?: string
           is_fallback?: boolean
           kind?: Database['public']['Enums']['question_kind']
-          scheduled_date?: string | null
+          scheduled_date?: string
           text?: string
         }
         Relationships: [
           {
-            foreignKeyName: 'questions_author_id_fkey'
-            columns: ['author_id']
+            foreignKeyName: 'questions_author_fkey'
+            columns: ['group_id', 'author_id']
             isOneToOne: false
             referencedRelation: 'members'
-            referencedColumns: ['id']
+            referencedColumns: ['group_id', 'id']
           },
         ]
       }
       votes: {
         Row: {
           created_at: string
+          group_id: string
           id: string
           pair_id: string | null
           question_id: string
@@ -196,6 +209,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          group_id: string
           id?: string
           pair_id?: string | null
           question_id: string
@@ -205,6 +219,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          group_id?: string
           id?: string
           pair_id?: string | null
           question_id?: string
@@ -214,39 +229,39 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'votes_pair_id_fkey'
-            columns: ['pair_id']
+            foreignKeyName: 'votes_pair_fkey'
+            columns: ['group_id', 'pair_id']
             isOneToOne: false
             referencedRelation: 'question_pairs'
-            referencedColumns: ['id']
+            referencedColumns: ['group_id', 'id']
           },
           {
-            foreignKeyName: 'votes_question_id_fkey'
-            columns: ['question_id']
+            foreignKeyName: 'votes_question_fkey'
+            columns: ['group_id', 'question_id']
             isOneToOne: false
             referencedRelation: 'questions'
-            referencedColumns: ['id']
+            referencedColumns: ['group_id', 'id']
           },
           {
             foreignKeyName: 'votes_target_a_fkey'
-            columns: ['target_a']
+            columns: ['group_id', 'target_a']
             isOneToOne: false
             referencedRelation: 'members'
-            referencedColumns: ['id']
+            referencedColumns: ['group_id', 'id']
           },
           {
             foreignKeyName: 'votes_target_b_fkey'
-            columns: ['target_b']
+            columns: ['group_id', 'target_b']
             isOneToOne: false
             referencedRelation: 'members'
-            referencedColumns: ['id']
+            referencedColumns: ['group_id', 'id']
           },
           {
-            foreignKeyName: 'votes_voter_id_fkey'
-            columns: ['voter_id']
+            foreignKeyName: 'votes_voter_fkey'
+            columns: ['group_id', 'voter_id']
             isOneToOne: false
             referencedRelation: 'members'
-            referencedColumns: ['id']
+            referencedColumns: ['group_id', 'id']
           },
         ]
       }
@@ -273,7 +288,17 @@ export type Database = {
         }[]
       }
       admin_close_invitations: { Args: Record<PropertyKey, never>; Returns: number }
+      admin_create_group: { Args: { p_name: string }; Returns: string }
       admin_delete_fallback: { Args: { p_id: string }; Returns: undefined }
+      admin_fallback_bank: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          id: string
+          kind: Database['public']['Enums']['question_kind']
+          text: string
+        }[]
+      }
       admin_open_invitations: { Args: { p_max_members?: number }; Returns: string }
       admin_overview: {
         Args: Record<PropertyKey, never>
@@ -290,6 +315,7 @@ export type Database = {
           upcoming_count: number
         }[]
       }
+      admin_rename_group: { Args: { p_name: string }; Returns: undefined }
       admin_reroll_fallback: { Args: { p_day: string }; Returns: string }
       admin_update_fallback: { Args: { p_id: string; p_text: string }; Returns: undefined }
       admin_update_question: { Args: { p_id: string; p_text: string }; Returns: undefined }
@@ -302,6 +328,7 @@ export type Database = {
         }
         Returns: {
           created_at: string
+          group_id: string
           id: string
           pair_id: string | null
           question_id: string
@@ -326,10 +353,12 @@ export type Database = {
         Returns: {
           author_id: string | null
           created_at: string
+          fallback_id: string | null
+          group_id: string
           id: string
           is_fallback: boolean
           kind: Database['public']['Enums']['question_kind']
-          scheduled_date: string | null
+          scheduled_date: string
           text: string
         }
         SetofOptions: {
@@ -385,6 +414,7 @@ export type Database = {
           created_at: string
           display_name: string
           email: string | null
+          group_id: string
           id: string
           is_admin: boolean
           user_id: string | null
@@ -405,15 +435,25 @@ export type Database = {
         }[]
       }
       member_stats: { Args: { p_member_id: string }; Returns: Json }
+      my_groups: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          is_active: boolean
+          name: string
+        }[]
+      }
       my_upcoming_questions: {
         Args: Record<PropertyKey, never>
         Returns: {
           author_id: string | null
           created_at: string
+          fallback_id: string | null
+          group_id: string
           id: string
           is_fallback: boolean
           kind: Database['public']['Enums']['question_kind']
-          scheduled_date: string | null
+          scheduled_date: string
           text: string
         }[]
         SetofOptions: {
@@ -428,6 +468,7 @@ export type Database = {
         Returns: undefined
       }
       set_member_photo: { Args: { p_member_id: string; p_photo: string }; Returns: undefined }
+      switch_group: { Args: { p_group_id: string }; Returns: undefined }
       taken_dates: { Args: { p_from: string; p_to: string }; Returns: string[] }
     }
     Enums: {

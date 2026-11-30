@@ -23,9 +23,10 @@ select set_eq(
   'chloe ne voit pas la question future de bob'
 );
 
-select is_empty(
-  'select * from public.questions where is_fallback and scheduled_date is null',
-  'un membre non admin ne voit pas la banque de secours'
+select throws_ok(
+  'select * from private.fallback_bank',
+  '42501', null,
+  'la banque de secours n''est pas lisible en direct'
 );
 
 select is(
@@ -43,9 +44,9 @@ select is(
 select tests.login_as('alice');
 
 select is(
-  (select count(*)::int from public.questions where is_fallback and scheduled_date is null),
+  (select count(*)::int from public.admin_fallback_bank()),
   (select fallback_count from tests.settings),
-  'l''admin voit la banque de secours'
+  'l''admin voit la banque de secours (admin_fallback_bank)'
 );
 
 select is_empty(

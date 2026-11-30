@@ -1,20 +1,33 @@
 -- Fixture commune des tests pgTAP, incluse par `\ir ../fixtures/setup.psql`
 -- en début de chaque fichier de test, à l'intérieur de sa transaction (rollback final).
 --
--- Personnages :
---   alice   membre admin, connectée
+-- Groupes : g1 (le plus ancien, groupe par défaut) et g2.
+--
+-- Personnages du groupe g1 :
+--   alice   membre admin, connectée (aussi dans g2, voir alice2)
 --   bob     membre, connecté
 --   chloe   membre, connectée
 --   david   membre qui ne s'est jamais connecté (pas de compte auth)
 --   mallory compte auth SANS être membre (simule un contournement du hook)
+-- Personnages du groupe g2 :
+--   alice2  le profil d'alice dans g2 (même compte), admin
+--   victor  membre, connecté (uniquement dans g2)
+--   wendy   membre qui ne s'est jamais connecté
 --
--- Questions (relatives à aujourd'hui, heure de Paris) :
+-- tests.login_as(nom) se connecte avec le compte de la personne ET rend son groupe actif
+-- (login_as('alice') -> g1, login_as('alice2') -> même compte, g2).
+--
+-- Questions de g1 (relatives à aujourd'hui, heure de Paris) :
 --   past2   J-2, single,     auteur bob
 --   past1   J-1, pair_free,  auteur chloe
 --   today   J,   single,     auteur alice
 --   fixed   J-3, pair_fixed, auteur alice (binômes alice+bob et chloe+david)
 --   future  J+3, single,     auteur bob
--- + la banque de secours de la migration (non programmée).
+-- Questions de g2 :
+--   g2_past1   J-1, single, auteur victor (vote de victor pour wendy)
+--   g2_today   J,   single, auteur victor
+--   g2_future  J+3, single, auteur alice2
+-- + la banque de secours commune (migrations), jamais tirée par aucun groupe.
 
 create extension if not exists pgtap with schema extensions;
 
@@ -25,52 +38,73 @@ delete from private.fallback_plan;
 delete from public.votes;
 delete from public.question_pairs;
 delete from public.push_subscriptions;
-delete from public.questions where not is_fallback;
-update public.questions set scheduled_date = null where is_fallback;
+delete from public.questions;
 delete from public.members;
 delete from auth.users;
-update private.settings set invite_code = null, invite_max_members = null;
+delete from private.group_invitations;
+delete from private.groups;
 
 create schema tests;
 grant usage on schema tests to anon, authenticated;
 
 -- Taille de la banque de secours (définie par la migration, peut évoluer).
 create table tests.settings as
-  select count(*)::int as fallback_count from public.questions where is_fallback;
+  select count(*)::int as fallback_count from private.fallback_bank;
 grant select on tests.settings to anon, authenticated;
 
-create table tests.people (name text primary key, member_id uuid, user_id uuid);
+create table tests.groups (name text primary key, id uuid not null);
+insert into tests.groups values
+  ('g1', 'c0000000-0000-4000-8000-000000000001'),
+  ('g2', 'c0000000-0000-4000-8000-000000000002');
+grant select on tests.groups to anon, authenticated;
+
+insert into private.groups (id, name, created_at) values
+  ('c0000000-0000-4000-8000-000000000001', 'Groupe 1', now() - interval '1 day'),
+  ('c0000000-0000-4000-8000-000000000002', 'Groupe 2', now());
+
+create table tests.people (name text primary key, member_id uuid, user_id uuid, group_id uuid);
 insert into tests.people values
-  ('alice',   'a0000000-0000-4000-8000-00000000000a', 'b0000000-0000-4000-8000-00000000000a'),
-  ('bob',     'a0000000-0000-4000-8000-00000000000b', 'b0000000-0000-4000-8000-00000000000b'),
-  ('chloe',   'a0000000-0000-4000-8000-00000000000c', 'b0000000-0000-4000-8000-00000000000c'),
-  ('david',   'a0000000-0000-4000-8000-00000000000d', null),
-  ('mallory', null,                                   'b0000000-0000-4000-8000-0000000000ff');
+  ('alice',   'a0000000-0000-4000-8000-00000000000a', 'b0000000-0000-4000-8000-00000000000a', 'c0000000-0000-4000-8000-000000000001'),
+  ('bob',     'a0000000-0000-4000-8000-00000000000b', 'b0000000-0000-4000-8000-00000000000b', 'c0000000-0000-4000-8000-000000000001'),
+  ('chloe',   'a0000000-0000-4000-8000-00000000000c', 'b0000000-0000-4000-8000-00000000000c', 'c0000000-0000-4000-8000-000000000001'),
+  ('david',   'a0000000-0000-4000-8000-00000000000d', null,                                   'c0000000-0000-4000-8000-000000000001'),
+  ('mallory', null,                                   'b0000000-0000-4000-8000-0000000000ff', null),
+  ('alice2',  'a0000000-0000-4000-8000-0000000002aa', 'b0000000-0000-4000-8000-00000000000a', 'c0000000-0000-4000-8000-000000000002'),
+  ('victor',  'a0000000-0000-4000-8000-0000000002bb', 'b0000000-0000-4000-8000-0000000000bb', 'c0000000-0000-4000-8000-000000000002'),
+  ('wendy',   'a0000000-0000-4000-8000-0000000002cc', null,                                   'c0000000-0000-4000-8000-000000000002');
 grant select on tests.people to anon, authenticated;
 
-insert into public.members (id, email, display_name, is_admin) values
-  ('a0000000-0000-4000-8000-00000000000a', 'alice@test.local', 'Alice', true),
-  ('a0000000-0000-4000-8000-00000000000b', 'bob@test.local',   'Bob',   false),
-  ('a0000000-0000-4000-8000-00000000000c', 'chloe@test.local', 'Chloé', false),
-  ('a0000000-0000-4000-8000-00000000000d', 'david@test.local', 'David', false);
+insert into public.members (id, group_id, email, display_name, is_admin) values
+  ('a0000000-0000-4000-8000-00000000000a', 'c0000000-0000-4000-8000-000000000001', 'alice@test.local',  'Alice',  true),
+  ('a0000000-0000-4000-8000-00000000000b', 'c0000000-0000-4000-8000-000000000001', 'bob@test.local',    'Bob',    false),
+  ('a0000000-0000-4000-8000-00000000000c', 'c0000000-0000-4000-8000-000000000001', 'chloe@test.local',  'Chloé',  false),
+  ('a0000000-0000-4000-8000-00000000000d', 'c0000000-0000-4000-8000-000000000001', 'david@test.local',  'David',  false),
+  ('a0000000-0000-4000-8000-0000000002aa', 'c0000000-0000-4000-8000-000000000002', 'alice@test.local',  'Alice',  true),
+  ('a0000000-0000-4000-8000-0000000002bb', 'c0000000-0000-4000-8000-000000000002', 'victor@test.local', 'Victor', false),
+  ('a0000000-0000-4000-8000-0000000002cc', 'c0000000-0000-4000-8000-000000000002', 'wendy@test.local',  'Wendy',  false);
 
--- Création des comptes auth : le trigger on_auth_user_created lie les membres.
+-- Création des comptes auth : le trigger on_auth_user_created lie les membres
+-- (les deux profils d'alice).
 insert into auth.users (id, email, aud, role, raw_user_meta_data) values
   ('b0000000-0000-4000-8000-00000000000a', 'alice@test.local',   'authenticated', 'authenticated', '{}'),
   ('b0000000-0000-4000-8000-00000000000b', 'bob@test.local',     'authenticated', 'authenticated', '{"avatar_url":"https://example.com/bob.png"}'),
   ('b0000000-0000-4000-8000-00000000000c', 'chloe@test.local',   'authenticated', 'authenticated', '{}'),
+  ('b0000000-0000-4000-8000-0000000000bb', 'victor@test.local',  'authenticated', 'authenticated', '{}'),
   ('b0000000-0000-4000-8000-0000000000ff', 'mallory@test.local', 'authenticated', 'authenticated', '{}');
 
 create table tests.q (name text primary key, id uuid not null);
 grant select on tests.q to anon, authenticated;
 
 with ins as (
-  insert into public.questions (text, kind, author_id, scheduled_date) values
-    ('Question passée J-2', 'single',     'a0000000-0000-4000-8000-00000000000b', private.today_paris() - 2),
-    ('Question passée J-1', 'pair_free',  'a0000000-0000-4000-8000-00000000000c', private.today_paris() - 1),
-    ('Question du jour',    'single',     'a0000000-0000-4000-8000-00000000000a', private.today_paris()),
-    ('Question à binômes',  'pair_fixed', 'a0000000-0000-4000-8000-00000000000a', private.today_paris() - 3),
-    ('Question future',     'single',     'a0000000-0000-4000-8000-00000000000b', private.today_paris() + 3)
+  insert into public.questions (group_id, text, kind, author_id, scheduled_date) values
+    ('c0000000-0000-4000-8000-000000000001', 'Question passée J-2', 'single',     'a0000000-0000-4000-8000-00000000000b', private.today_paris() - 2),
+    ('c0000000-0000-4000-8000-000000000001', 'Question passée J-1', 'pair_free',  'a0000000-0000-4000-8000-00000000000c', private.today_paris() - 1),
+    ('c0000000-0000-4000-8000-000000000001', 'Question du jour',    'single',     'a0000000-0000-4000-8000-00000000000a', private.today_paris()),
+    ('c0000000-0000-4000-8000-000000000001', 'Question à binômes',  'pair_fixed', 'a0000000-0000-4000-8000-00000000000a', private.today_paris() - 3),
+    ('c0000000-0000-4000-8000-000000000001', 'Question future',     'single',     'a0000000-0000-4000-8000-00000000000b', private.today_paris() + 3),
+    ('c0000000-0000-4000-8000-000000000002', 'G2 passée J-1',       'single',     'a0000000-0000-4000-8000-0000000002bb', private.today_paris() - 1),
+    ('c0000000-0000-4000-8000-000000000002', 'G2 du jour',          'single',     'a0000000-0000-4000-8000-0000000002bb', private.today_paris()),
+    ('c0000000-0000-4000-8000-000000000002', 'G2 future',           'single',     'a0000000-0000-4000-8000-0000000002aa', private.today_paris() + 3)
   returning id, text
 )
 insert into tests.q
@@ -80,17 +114,25 @@ select case text
          when 'Question du jour'    then 'today'
          when 'Question à binômes'  then 'fixed'
          when 'Question future'     then 'future'
+         when 'G2 passée J-1'       then 'g2_past1'
+         when 'G2 du jour'          then 'g2_today'
+         when 'G2 future'           then 'g2_future'
        end,
        id
 from ins;
+
+insert into public.votes (group_id, question_id, voter_id, target_a)
+select 'c0000000-0000-4000-8000-000000000002', id,
+       'a0000000-0000-4000-8000-0000000002bb', 'a0000000-0000-4000-8000-0000000002cc'
+from tests.q where name = 'g2_past1';
 
 create table tests.pairs (name text primary key, id uuid not null);
 grant select on tests.pairs to anon, authenticated;
 
 with ins as (
-  insert into public.question_pairs (question_id, member_a, member_b) values
-    ((select id from tests.q where name = 'fixed'), 'a0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000b'),
-    ((select id from tests.q where name = 'fixed'), 'a0000000-0000-4000-8000-00000000000c', 'a0000000-0000-4000-8000-00000000000d')
+  insert into public.question_pairs (group_id, question_id, member_a, member_b) values
+    ('c0000000-0000-4000-8000-000000000001', (select id from tests.q where name = 'fixed'), 'a0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000b'),
+    ('c0000000-0000-4000-8000-000000000001', (select id from tests.q where name = 'fixed'), 'a0000000-0000-4000-8000-00000000000c', 'a0000000-0000-4000-8000-00000000000d')
   returning id, member_a
 )
 insert into tests.pairs
@@ -101,20 +143,36 @@ from ins;
 create function tests.m(p_name text) returns uuid
 language sql stable as $$ select member_id from tests.people where name = p_name $$;
 
+create function tests.g(p_name text) returns uuid
+language sql stable as $$ select id from tests.groups where name = p_name $$;
+
 create function tests.q(p_name text) returns uuid
 language sql stable as $$ select id from tests.q where name = p_name $$;
 
 create function tests.pair(p_name text) returns uuid
 language sql stable as $$ select id from tests.pairs where name = p_name $$;
 
--- Simule une requête d'API faite par `p_name` (rôle authenticated + JWT).
+-- Rend un groupe actif pour un compte (comme switch_group, sans contrôle). Security definer :
+-- appelable depuis login_as même quand le rôle courant est déjà authenticated.
+create function tests.set_active_group(p_user uuid, p_group uuid) returns void
+language sql security definer set search_path = '' as $$
+  insert into private.active_group (user_id, group_id) values (p_user, p_group)
+  on conflict (user_id) do update set group_id = excluded.group_id
+$$;
+
+-- Simule une requête d'API faite par `p_name` (rôle authenticated + JWT), avec le groupe
+-- de ce profil comme groupe actif.
 create function tests.login_as(p_name text) returns void
 language plpgsql as $$
 declare
-  v_user uuid := (select user_id from tests.people where name = p_name);
+  v_user  uuid := (select user_id from tests.people where name = p_name);
+  v_group uuid := (select group_id from tests.people where name = p_name);
 begin
   if v_user is null then
     raise exception 'tests.login_as: % n''a pas de compte auth', p_name;
+  end if;
+  if v_group is not null then
+    perform tests.set_active_group(v_user, v_group);
   end if;
   perform set_config('request.jwt.claims',
                      json_build_object('sub', v_user, 'role', 'authenticated')::text, true);

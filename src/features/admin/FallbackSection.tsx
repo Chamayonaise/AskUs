@@ -32,7 +32,8 @@ export function FallbackSection() {
     <Section id="admin-fallback" title="Banque de secours">
       <p className="text-sm text-muted-foreground">
         Les jours où personne n'a programmé de question, l'app en tire une ici au hasard (« Question
-        de ChatGPT »). Une question tirée n'en sort plus.
+        de ChatGPT »). La banque est commune à tous tes groupes : la liste montre les questions que
+        ce groupe n'a pas encore eues.
       </p>
       <AddFallbackForm />
       {bank.isPending && <Loading />}

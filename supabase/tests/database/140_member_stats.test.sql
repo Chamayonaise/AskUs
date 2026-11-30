@@ -10,16 +10,16 @@ select plan(19);
 --                            chloe→bob+chloe                         gagnant : bob+chloe (2/3)
 --   fixed  (pair_fixed, J-3) alice→alice+bob, bob→chloe+david         ex aequo (1/2 chacun)
 --   today  (single, J)       chloe→bob                                alice et bob n'ont pas voté
-insert into public.votes (question_id, voter_id, target_a, target_b, pair_id) values
-  (tests.q('past2'), tests.m('alice'), tests.m('bob'),   null,            null),
-  (tests.q('past2'), tests.m('bob'),   tests.m('bob'),   null,            null),
-  (tests.q('past2'), tests.m('chloe'), tests.m('alice'), null,            null),
-  (tests.q('past1'), tests.m('alice'), tests.m('bob'),   tests.m('chloe'), null),
-  (tests.q('past1'), tests.m('bob'),   tests.m('alice'), tests.m('bob'),   null),
-  (tests.q('past1'), tests.m('chloe'), tests.m('bob'),   tests.m('chloe'), null),
-  (tests.q('fixed'), tests.m('alice'), null,             null,            tests.pair('alice+bob')),
-  (tests.q('fixed'), tests.m('bob'),   null,             null,            tests.pair('chloe+david')),
-  (tests.q('today'), tests.m('chloe'), tests.m('bob'),   null,            null);
+insert into public.votes (group_id, question_id, voter_id, target_a, target_b, pair_id) values
+  (tests.g('g1'), tests.q('past2'), tests.m('alice'), tests.m('bob'),   null,            null),
+  (tests.g('g1'), tests.q('past2'), tests.m('bob'),   tests.m('bob'),   null,            null),
+  (tests.g('g1'), tests.q('past2'), tests.m('chloe'), tests.m('alice'), null,            null),
+  (tests.g('g1'), tests.q('past1'), tests.m('alice'), tests.m('bob'),   tests.m('chloe'), null),
+  (tests.g('g1'), tests.q('past1'), tests.m('bob'),   tests.m('alice'), tests.m('bob'),   null),
+  (tests.g('g1'), tests.q('past1'), tests.m('chloe'), tests.m('bob'),   tests.m('chloe'), null),
+  (tests.g('g1'), tests.q('fixed'), tests.m('alice'), null,             null,            tests.pair('alice+bob')),
+  (tests.g('g1'), tests.q('fixed'), tests.m('bob'),   null,             null,            tests.pair('chloe+david')),
+  (tests.g('g1'), tests.q('today'), tests.m('chloe'), tests.m('bob'),   null,            null);
 
 -- Droits ----------------------------------------------------------------------------
 select tests.login_anon();

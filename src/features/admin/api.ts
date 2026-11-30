@@ -17,6 +17,7 @@ export type AdminOverview = {
 }
 
 export type AdminMember = Tables<'members'>
+/** Question de la banque de secours commune, pas encore tirée par mon groupe actif. */
 export type FallbackQuestion = Pick<Tables<'questions'>, 'id' | 'text' | 'kind'>
 
 export type CalendarDay = {
@@ -152,14 +153,9 @@ export async function deleteMember(id: string): Promise<void> {
 }
 
 export async function fetchFallbackBank(): Promise<FallbackQuestion[]> {
-  const { data, error } = await supabase
-    .from('questions')
-    .select('id, text, kind')
-    .eq('is_fallback', true)
-    .is('scheduled_date', null)
-    .order('created_at', { ascending: false })
+  const { data, error } = await supabase.rpc('admin_fallback_bank')
   if (error) throw failure(error)
-  return data
+  return data.map(({ id, text, kind }) => ({ id, text, kind }))
 }
 
 export async function addFallbackQuestions(texts: string[], kind: QuestionKind): Promise<number> {

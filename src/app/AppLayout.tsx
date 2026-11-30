@@ -5,6 +5,7 @@ import { Link, Outlet } from 'react-router'
 import { BottomNav } from '@/components/BottomNav'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { useCurrentMember } from '@/features/auth/useCurrentMember'
+import { GroupSwitcher } from '@/features/groups/GroupSwitcher'
 import { pushKeys } from '@/features/push/hooks'
 import { syncPushSubscription } from '@/features/push/push'
 
@@ -29,12 +30,13 @@ export function AppLayout() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(4rem+env(safe-area-inset-bottom))]">
-      <header className="flex items-center justify-between py-2">
-        <Link to="/" className="text-lg font-extrabold tracking-tight text-primary">
+      <header className="flex items-center justify-between gap-2 py-2">
+        <Link to="/" className="shrink-0 text-lg font-extrabold tracking-tight text-primary">
           Ask Us
         </Link>
         {member && (
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <GroupSwitcher />
             {member.is_admin && (
               <Link
                 to="/admin"

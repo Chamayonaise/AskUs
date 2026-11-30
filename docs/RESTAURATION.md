@@ -62,6 +62,7 @@ En cas d'erreur, rien n'est modifié : tout se fait dans une seule transaction.
 ## Vérifier
 
 ```sql
+select name from private.groups;
 select count(*) from public.members;
 select max(scheduled_date) from public.questions where not is_fallback;
 select count(*) from auth.users;

@@ -37,8 +37,8 @@ select ok(
 -- Liaison membres <-> comptes ----------------------------------------------------
 select is(
   (select count(*)::int from public.members where user_id is not null),
-  3,
-  'à la création du compte, le membre correspondant est lié (alice, bob, chloe)'
+  5,
+  'à la création du compte, les membres correspondants sont liés (alice dans g1 et g2, bob, chloe, victor)'
 );
 
 select is(
@@ -131,7 +131,7 @@ select is(
 );
 
 select is(
-  (select count(*)::int from public.members),
+  (select count(*)::int from public.members where group_id = tests.g('g1')),
   4,
   'un membre non admin ne peut pas supprimer de membre'
 );

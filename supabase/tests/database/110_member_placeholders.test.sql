@@ -36,7 +36,7 @@ create temp table placeholder as
 grant select on placeholder to authenticated;
 
 select throws_ok(
-  $$insert into public.members (email, display_name) values ('PAS UN EMAIL', 'X')$$,
+  $$insert into public.members (group_id, email, display_name) values (tests.g('g1'), 'PAS UN EMAIL', 'X')$$,
   '23514', null,
   'un email fourni doit toujours être valide'
 );
@@ -48,7 +48,7 @@ select throws_ok(
 );
 
 -- Invitations : 4 membres + 2 en attente = 6, la limite.
-create temp table invite as select private.open_invitations(6) as code;
+create temp table invite as select private.open_invitations(tests.g('g1'), 6) as code;
 grant select on invite to authenticated;
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data) values
@@ -121,7 +121,7 @@ select throws_ok(
 
 -- Fermeture : les profils en attente restent.
 select tests.logout();
-select private.close_invitations();
+select private.close_invitations(tests.g('g1'));
 select is(
   (select count(*)::int from public.members where display_name = 'Romane' and email is null),
   1,

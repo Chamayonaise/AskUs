@@ -24,7 +24,7 @@ select ok(
 
 select private.hourly_tick(tests.paris_at(0));
 select is(
-  (select id from public.questions where scheduled_date = private.today_paris()),
+  (select id from public.questions where group_id = tests.g('g1') and scheduled_date = private.today_paris()),
   tests.q('today'),
   'une question déjà programmée aujourd''hui n''est pas remplacée'
 );
@@ -32,13 +32,13 @@ select is(
 delete from public.questions where id = tests.q('today');
 select private.hourly_tick(tests.paris_at(1));
 select ok(
-  (select is_fallback from public.questions where scheduled_date = private.today_paris()),
+  (select is_fallback from public.questions where group_id = tests.g('g1') and scheduled_date = private.today_paris()),
   'jour sans question : le tick assigne une question de secours'
 );
 
 select private.hourly_tick(tests.paris_at(2));
 select is(
-  (select count(*)::int from public.questions where is_fallback and scheduled_date is not null),
+  (select count(*)::int from public.questions where is_fallback),
   1,
   'les ticks suivants ne tirent pas d''autre question (idempotent)'
 );
@@ -130,9 +130,9 @@ select throws_ok(
   $$select public.admin_add_fallback_questions(array['Qui ronfle le plus fort ?'])$$,
   '42501', 'not_admin', 'bob ne peut pas alimenter la banque'
 );
-select is_empty(
-  'select 1 from public.questions where is_fallback and scheduled_date is null',
-  'un non-admin ne voit pas la banque de secours'
+select throws_ok(
+  'select * from public.admin_fallback_bank()',
+  '42501', 'not_admin', 'un non-admin ne voit pas la banque de secours'
 );
 
 select tests.login_as('alice');
@@ -150,26 +150,26 @@ select is(
     '  Qui chante sous la douche ?  ',
     'qui chante sous la douche ?',
     'Qui perd toujours ses clés ?',
-    (select text from public.questions where is_fallback and scheduled_date is null limit 1)
+    (select b.text from public.admin_fallback_bank() b limit 1)
   ]),
   2,
   'ajout en masse : doublons ignorés (dans le lot et avec la banque)'
 );
 
 select results_eq(
-  $$select text, kind::text, scheduled_date from public.questions where text ilike 'qui chante sous la douche%'$$,
-  $$values ('Qui chante sous la douche ?'::text, 'single'::text, null::date)$$,
-  'texte nettoyé, question non programmée'
+  $$select b.text, b.kind::text from public.admin_fallback_bank() b where b.text ilike 'qui chante sous la douche%'$$,
+  $$values ('Qui chante sous la douche ?'::text, 'single'::text)$$,
+  'texte nettoyé, une seule fois dans la banque'
 );
 
 select is(
-  (select count(*)::int from public.questions where is_fallback and scheduled_date is null),
+  (select count(*)::int from public.admin_fallback_bank()),
   (select fallback_count - 1 + 2 from tests.settings),
-  'l''admin voit toute la banque non utilisée'
+  'l''admin voit toute la banque non encore tirée par son groupe'
 );
 
 create temp table douche as
-  select id from public.questions where text = 'Qui chante sous la douche ?';
+  select b.id from public.admin_fallback_bank() b where b.text = 'Qui chante sous la douche ?';
 grant select on douche to authenticated;
 
 select lives_ok(
@@ -182,8 +182,8 @@ select throws_ok(
 );
 select throws_ok(
   format('select public.admin_update_fallback(%L, %L)',
-         (select id from public.questions where is_fallback and scheduled_date is not null), 'Nouveau texte ici'),
-  'P0002', 'fallback_not_found', 'une question de secours déjà utilisée ne se corrige plus'
+         (select fallback_id from public.questions where is_fallback), 'Nouveau texte ici'),
+  'P0002', 'fallback_not_found', 'une question de secours déjà tirée par le groupe ne se corrige plus'
 );
 select throws_ok(
   format('select public.admin_delete_fallback(%L)', tests.q('future')),

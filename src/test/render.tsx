@@ -5,6 +5,8 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { routes } from '@/app/router'
 import { AuthContext, type AuthState } from '@/features/auth/auth-context'
 import { currentMemberKey, type Member } from '@/features/auth/useCurrentMember'
+import type { Group } from '@/features/groups/api'
+import { groupKeys } from '@/features/groups/hooks'
 import { memberPhotosKey } from '@/features/members/photos'
 import type { MemberSummary, Question } from '@/features/questions/api'
 import { questionKeys } from '@/features/questions/hooks'
@@ -13,6 +15,7 @@ import { statsKeys } from '@/features/stats/hooks'
 import type { Pair, Vote } from '@/lib/results'
 
 export const TEST_USER_ID = 'b0000000-0000-4000-8000-000000000001'
+export const TEST_GROUP_ID = 'c0000000-0000-4000-8000-000000000001'
 
 export function fakeSession(email = 'alice@askus.local'): Session {
   return { user: { id: TEST_USER_ID, email } } as unknown as Session
@@ -21,6 +24,7 @@ export function fakeSession(email = 'alice@askus.local'): Session {
 export function fakeMember(overrides: Partial<Member> = {}): Member {
   return {
     id: 'a0000000-0000-4000-8000-000000000001',
+    group_id: TEST_GROUP_ID,
     user_id: TEST_USER_ID,
     email: 'alice@askus.local',
     display_name: 'Alice',
@@ -46,6 +50,8 @@ type Options = {
   byDate?: Record<string, Question | null>
   /** Statistiques par membre (/membre/:id). */
   stats?: Record<string, MemberStats>
+  /** Mes groupes (par défaut : un seul, donc pas de sélecteur). */
+  groups?: Group[]
 }
 
 /** Rend l'app (vraies routes) à `path`, sans réseau : auth et membre sont injectés. */
@@ -61,6 +67,7 @@ export function renderApp(
     history,
     byDate = {},
     stats = {},
+    groups = [{ id: TEST_GROUP_ID, name: 'Coloc', isActive: true }],
   }: Options,
 ) {
   const queryClient = new QueryClient({
@@ -71,6 +78,7 @@ export function renderApp(
   }
   // Pas de photos par défaut (évite une requête réseau dans chaque test).
   queryClient.setQueryData(memberPhotosKey, new Map())
+  queryClient.setQueryData(groupKeys.mine, groups)
   queryClient.setQueryData(questionKeys.today, today)
   if (members) queryClient.setQueryData(questionKeys.members, members)
   for (const [id, list] of Object.entries(pairs))

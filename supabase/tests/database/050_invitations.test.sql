@@ -20,7 +20,7 @@ select throws_ok(
 select tests.logout();
 
 -- Ouverture ----------------------------------------------------------------------------
-create temp table invite as select private.open_invitations(6) as code;
+create temp table invite as select private.open_invitations(tests.g('g1'), 6) as code;
 grant select on invite to authenticated;
 
 select matches(
@@ -85,7 +85,7 @@ select is(
   'un membre arrivé par invitation n''est pas admin'
 );
 
--- Limite de membres (6 : alice, bob, chloe, david, pote = 5 -> encore 1 place) ----------
+-- Limite de membres du groupe g1 (6 : alice, bob, chloe, david, pote = 5 -> encore 1 place) --
 insert into auth.users (id, email, aud, role, raw_user_meta_data) values
   ('b0000000-0000-4000-8000-0000000000e2', 'sixieme@gmail.com', 'authenticated', 'authenticated', '{}'),
   ('b0000000-0000-4000-8000-0000000000e3', 'septieme@gmail.com', 'authenticated', 'authenticated', '{}');
@@ -109,13 +109,13 @@ select throws_ok(
 
 -- Droits -----------------------------------------------------------------------------------
 select throws_ok(
-  'select private.open_invitations(100)',
+  format('select private.open_invitations(%L, 100)', tests.g('g1')),
   '42501', null,
   'un compte connecté ne peut pas ouvrir les invitations'
 );
 
 select throws_ok(
-  'select * from private.settings',
+  'select * from private.group_invitations',
   '42501', null,
   'un compte connecté ne peut pas lire le code d''invitation'
 );
@@ -131,14 +131,14 @@ select throws_ok(
 select tests.logout();
 
 select is(
-  private.close_invitations(),
+  private.close_invitations(tests.g('g1')),
   2,
   'close_invitations supprime les comptes restés sans profil (mallory, septieme)'
 );
 
 select is(
   (select count(*)::int from auth.users),
-  5,
+  6,
   'les comptes des membres sont conservés'
 );
 

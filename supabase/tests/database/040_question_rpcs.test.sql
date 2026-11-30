@@ -2,7 +2,7 @@
 begin;
 \ir ../fixtures/setup.psql
 
-select plan(32);
+select plan(33);
 
 -- create_question ------------------------------------------------------------------------
 select tests.login_as('chloe');
@@ -213,13 +213,20 @@ select results_eq(
 select tests.logout();
 
 select is(
-  (select count(*)::int from public.questions where is_fallback and scheduled_date is null),
+  (select count(*)::int from private.fallback_remaining(tests.g('g1'))),
   (select fallback_count - 1 from tests.settings),
-  'une seule question de la banque a été consommée'
+  'une seule question de la banque a été consommée par le groupe'
+);
+
+select is(
+  (select count(*)::int from private.fallback_remaining(tests.g('g2'))),
+  (select fallback_count from tests.settings),
+  'banque commune : le tirage d''un groupe ne la consomme pas pour l''autre'
 );
 
 -- Banque vide et aucune question programmée :
-delete from public.questions where scheduled_date = private.today_paris() or (is_fallback and scheduled_date is null);
+delete from public.questions where group_id = tests.g('g1') and scheduled_date = private.today_paris();
+delete from private.fallback_bank;
 select tests.login_as('chloe');
 
 select is_empty(

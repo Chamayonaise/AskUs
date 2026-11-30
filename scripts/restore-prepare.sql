@@ -4,8 +4,8 @@
 -- data.sql, dans la même transaction et avec `session_replication_role = replica` (triggers et
 -- contraintes de clés étrangères désactivés pendant le chargement).
 --
--- Vide ce que les migrations ou l'usage ont déjà inséré (banque de secours, ligne de réglages,
--- comptes), pour que data.sql recharge exactement l'état sauvegardé.
+-- Vide ce que les migrations ou l'usage ont déjà inséré (banque de secours, groupe « 3e1i »,
+-- ligne de réglages, comptes), pour que data.sql recharge exactement l'état sauvegardé.
 
 truncate table
   public.member_photos,
@@ -16,6 +16,10 @@ truncate table
   public.members,
   private.push_log,
   private.fallback_plan,
+  private.fallback_bank,
+  private.group_invitations,
+  private.active_group,
+  private.groups,
   private.settings;
 
 -- Comptes et données d'auth (rechargés par data.sql). DELETE et non TRUNCATE : sur le cloud,

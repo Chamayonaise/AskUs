@@ -98,9 +98,8 @@ select is_empty(
 -- Jour sans question, banque presque vide : question de secours + alerte aux admins.
 delete from private.push_log;
 delete from public.questions where id = tests.q('today');
-delete from public.questions
- where is_fallback and scheduled_date is null
-   and id not in (select id from public.questions where is_fallback and scheduled_date is null limit 4);
+delete from private.fallback_bank
+ where id not in (select id from private.fallback_bank limit 4);
 
 create temp table claimed as
   select * from private.claim_daily_push(tests.paris_at(9));
