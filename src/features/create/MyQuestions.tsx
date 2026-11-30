@@ -1,6 +1,6 @@
 import { ArrowUpDown, ChevronDown, ChevronUp, GripVertical } from 'lucide-react'
 import { Reorder, useDragControls } from 'motion/react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { MemberSummary } from '@/features/questions/api'
 import { formatQuestionDate } from '@/lib/dates'
@@ -218,15 +218,24 @@ function MyQuestion({
 }) {
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [draft, setDraft] = useState(question.text)
+  // Champ non contrôlé, comme celui de « Créer une question » : React ne réécrit jamais le
+  // texte pendant la saisie (sur iOS, appli installée, la frappe était perdue).
+  const textRef = useRef<HTMLTextAreaElement>(null)
+  const [draftLength, setDraftLength] = useState(question.text.trim().length)
   const update = useUpdateQuestionText()
   const remove = useDeleteQuestion()
   const reason = errorReason(update.error) ?? errorReason(remove.error)
-  const canSave = !update.isPending && draft.trim().length >= TEXT_MIN
+  const canSave = !update.isPending && draftLength >= TEXT_MIN
+
+  // Curseur en fin de texte à l'ouverture du champ (une seule fois, jamais pendant la saisie).
+  useEffect(() => {
+    const node = textRef.current
+    if (editing && node) node.setSelectionRange(node.value.length, node.value.length)
+  }, [editing])
 
   function cancel() {
     setEditing(false)
-    setDraft(question.text)
+    setDraftLength(question.text.trim().length)
   }
 
   return (
@@ -247,22 +256,19 @@ function MyQuestion({
           onSubmit={(event) => {
             event.preventDefault()
             update.mutate(
-              { id: question.id, text: draft.trim() },
+              { id: question.id, text: (textRef.current?.value ?? question.text).trim() },
               { onSuccess: () => setEditing(false) },
             )
           }}
         >
           <textarea
             aria-label="Texte de la question"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            ref={textRef}
+            defaultValue={question.text}
+            onInput={(event) => setDraftLength(event.currentTarget.value.trim().length)}
             // Le champ apparaît après un appui sur « Modifier le texte » : on y place directement
-            // le curseur, en fin de texte.
+            // le curseur, en fin de texte (une seule fois, à l'ouverture).
             autoFocus
-            onFocus={(event) => {
-              const end = event.currentTarget.value.length
-              event.currentTarget.setSelectionRange(end, end)
-            }}
             // Application installée sur iOS : le clavier n'a pas de bouton « OK » et toucher
             // ailleurs ne le ferme pas. La touche Entrée enregistre donc (ou ferme le clavier
             // si le texte est trop court) au lieu d'ajouter un retour à la ligne.
