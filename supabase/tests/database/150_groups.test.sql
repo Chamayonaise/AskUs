@@ -3,7 +3,7 @@
 begin;
 \ir ../fixtures/setup.psql
 
-select plan(72);
+select plan(74);
 
 -- Données de g1 que g2 ne doit jamais voir (posées en postgres, sans RLS).
 insert into public.votes (group_id, question_id, voter_id, target_a) values
@@ -418,6 +418,28 @@ select is(
   (select name from public.my_groups() where is_active),
   'Les voisins du 3e',
   'nouveau nom visible'
+);
+
+-- ---------------------------------------------------------------------------
+-- 7. Réorganiser ses questions : uniquement celles du groupe actif
+-- ---------------------------------------------------------------------------
+select tests.login_as('alice');
+create temp table alice_g1 as
+select (public.create_question('Qui gardera le chat ?', 'single', private.today_paris() + 7)).id as id;
+
+select tests.login_as('alice2');
+select throws_ok(
+  format('select public.reorder_my_questions(array[%L, %L]::uuid[])', (select id from alice_g1), tests.q('g2_future')),
+  'P0002', 'question_not_found',
+  'dans g2, alice ne peut pas mêler à l''ordre sa question de g1'
+);
+select tests.logout();
+select results_eq(
+  format('select id, scheduled_date from public.questions where id in (%L, %L) order by scheduled_date',
+         (select id from alice_g1), tests.q('g2_future')),
+  format('values (%L::uuid, %L::date), (%L, %L)',
+         tests.q('g2_future'), private.today_paris() + 3, (select id from alice_g1), private.today_paris() + 7),
+  'aucune date n''a changé, ni dans g1 ni dans g2'
 );
 
 select * from finish();

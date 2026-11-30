@@ -11,6 +11,8 @@ import {
   fetchCurrentDay,
   fetchMyUpcoming,
   fetchTakenDates,
+  reorderMyQuestions,
+  type UpcomingQuestion,
   updateQuestionText,
 } from './api'
 
@@ -24,6 +26,7 @@ vi.mock('./api', async (importOriginal) => {
     createQuestion: vi.fn<typeof CreateApi.createQuestion>(),
     updateQuestionText: vi.fn<typeof CreateApi.updateQuestionText>(),
     deleteQuestion: vi.fn<typeof CreateApi.deleteQuestion>(),
+    reorderMyQuestions: vi.fn<typeof CreateApi.reorderMyQuestions>(),
   }
 })
 
@@ -50,6 +53,7 @@ beforeEach(() => {
   vi.mocked(createQuestion).mockResolvedValue()
   vi.mocked(updateQuestionText).mockResolvedValue()
   vi.mocked(deleteQuestion).mockResolvedValue()
+  vi.mocked(reorderMyQuestions).mockResolvedValue()
 })
 
 afterEach(() => vi.clearAllMocks())
@@ -222,5 +226,97 @@ describe('mes questions programmées', () => {
     await user.click(within(item).getByRole('button', { name: 'Supprimer' }))
     await user.click(within(item).getByRole('button', { name: 'Oui, supprimer' }))
     expect(vi.mocked(deleteQuestion).mock.calls[0]?.[0]).toBe('mine-1')
+  })
+})
+
+describe('réorganiser mes questions', () => {
+  const three: UpcomingQuestion[] = [
+    {
+      id: 'q-a',
+      text: 'Qui ronfle ?',
+      kind: 'single',
+      scheduled_date: '2026-12-03',
+      question_pairs: [],
+    },
+    {
+      id: 'q-b',
+      text: 'Qui chante faux ?',
+      kind: 'single',
+      scheduled_date: '2026-12-10',
+      question_pairs: [],
+    },
+    {
+      id: 'q-c',
+      text: 'Qui part en premier ?',
+      kind: 'single',
+      scheduled_date: '2026-12-20',
+      question_pairs: [],
+    },
+  ]
+  const rows = () =>
+    within(screen.getByRole('list', { name: 'Ordre de mes questions' }))
+      .getAllByRole('listitem')
+      .map((row) => row.getAttribute('aria-label'))
+
+  it('pas de bouton avec une seule question', async () => {
+    setup()
+    await screen.findByRole('article', { name: 'Question du jeudi 10 décembre' })
+    expect(screen.queryByRole('button', { name: 'Réorganiser' })).not.toBeInTheDocument()
+  })
+
+  it('les questions changent de jour, les dates restent ; enregistrement en un appel', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetchMyUpcoming).mockResolvedValue(three)
+    setup()
+    await user.click(await screen.findByRole('button', { name: 'Réorganiser' }))
+    expect(screen.getByRole('button', { name: 'Enregistrer l’ordre' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Avancer « Qui ronfle ? »' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Reculer « Qui part en premier ? »' })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Avancer « Qui part en premier ? »' }))
+    await user.click(screen.getByRole('button', { name: 'Avancer « Qui part en premier ? »' }))
+    expect(rows()).toEqual([
+      'jeudi 3 décembre : Qui part en premier ?',
+      'jeudi 10 décembre : Qui ronfle ?',
+      'dimanche 20 décembre : Qui chante faux ?',
+    ])
+
+    // Mise à jour optimiste : la liste suit le nouvel ordre avant la réponse du serveur.
+    vi.mocked(fetchMyUpcoming).mockReturnValue(new Promise(() => {}))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer l’ordre' }))
+    expect(reorderMyQuestions).toHaveBeenCalledWith(['q-c', 'q-a', 'q-b'])
+    expect(
+      await screen.findByRole('article', { name: 'Question du jeudi 3 décembre' }),
+    ).toHaveTextContent('Qui part en premier ?')
+    expect(
+      screen.getByRole('article', { name: 'Question du dimanche 20 décembre' }),
+    ).toHaveTextContent('Qui chante faux ?')
+  })
+
+  it('annuler ne change rien', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetchMyUpcoming).mockResolvedValue(three)
+    setup()
+    await user.click(await screen.findByRole('button', { name: 'Réorganiser' }))
+    await user.click(screen.getByRole('button', { name: 'Reculer « Qui ronfle ? »' }))
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(reorderMyQuestions).not.toHaveBeenCalled()
+    expect(screen.getByRole('article', { name: 'Question du jeudi 3 décembre' })).toHaveTextContent(
+      'Qui ronfle ?',
+    )
+  })
+
+  it('refus du serveur : ancien ordre rétabli et message', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetchMyUpcoming).mockResolvedValue(three)
+    vi.mocked(reorderMyQuestions).mockRejectedValue(new CreateFailure('order_stale'))
+    setup()
+    await user.click(await screen.findByRole('button', { name: 'Réorganiser' }))
+    await user.click(screen.getByRole('button', { name: 'Reculer « Qui ronfle ? »' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer l’ordre' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/vient d’être publiée ou supprimée/)
+    expect(screen.getByRole('article', { name: 'Question du jeudi 3 décembre' })).toHaveTextContent(
+      'Qui ronfle ?',
+    )
   })
 })

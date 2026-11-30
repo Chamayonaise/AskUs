@@ -9,7 +9,13 @@ export type UpcomingQuestion = Pick<Tables<'questions'>, 'id' | 'text' | 'kind'>
 }
 
 export type CreateError =
-  'invalid_date' | 'date_taken' | 'invalid_text' | 'invalid_pairs' | 'not_editable' | 'generic'
+  | 'invalid_date'
+  | 'date_taken'
+  | 'invalid_text'
+  | 'invalid_pairs'
+  | 'not_editable'
+  | 'order_stale'
+  | 'generic'
 
 export class CreateFailure extends Error {
   readonly reason: CreateError
@@ -92,6 +98,18 @@ export async function deleteQuestion(id: string): Promise<void> {
   if (data.length === 0) throw new CreateFailure('not_editable')
 }
 
+/**
+ * Nouvel ordre de mes questions à venir : elles gardent ensemble leurs dates, la 1re reçoit
+ * la plus proche (RPC `reorder_my_questions`).
+ */
+export async function reorderMyQuestions(ids: string[]): Promise<void> {
+  const { error } = await supabase.rpc('reorder_my_questions', { p_ids: ids })
+  if (!error) return
+  // Une des questions a été publiée (minuit) ou supprimée entre-temps.
+  if (error.message === 'question_not_found') throw new CreateFailure('order_stale')
+  throw failure(error)
+}
+
 export const CREATE_ERROR_MESSAGES: Record<CreateError, string> = {
   invalid_date: 'Choisis une date à partir de demain.',
   date_taken: 'Cette date vient d’être prise par quelqu’un d’autre. Choisis-en une autre.',
@@ -99,5 +117,7 @@ export const CREATE_ERROR_MESSAGES: Record<CreateError, string> = {
   invalid_pairs:
     'Les binômes ne sont pas valides (2 à 20 binômes, deux personnes différentes, sans doublon).',
   not_editable: 'Cette question est déjà publiée : elle ne peut plus être modifiée.',
+  order_stale:
+    'Une de tes questions vient d’être publiée ou supprimée : la liste a été mise à jour, réessaie.',
   generic: 'Une erreur est survenue. Vérifie ta connexion et réessaie.',
 }

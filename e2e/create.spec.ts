@@ -44,3 +44,45 @@ test('programmer, corriger puis supprimer une question ; les autres ne voient qu
   await mine.getByRole('button', { name: 'Oui, supprimer' }).click()
   await expect(bastien.getByRole('article', { name: `Question du ${dayLabel}` })).toHaveCount(0)
 })
+
+test('réorganiser mes questions programmées : elles changent de jour, les dates restent', async ({
+  page,
+}) => {
+  await openCreate(page, 'Emma')
+
+  // Deux mois plus loin, pour ne pas croiser le test de création qui prend le premier jour libre.
+  async function schedule(text: string) {
+    await page.getByRole('textbox', { name: 'Question' }).fill(text)
+    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Mois suivant' }).click()
+    const freeDay = page.getByRole('grid').getByRole('button', { disabled: false }).first()
+    const label = (await freeDay.getAttribute('aria-label')) ?? ''
+    await freeDay.click()
+    await page.getByRole('button', { name: 'Programmer la question' }).click()
+    await expect(page.getByRole('status')).toContainText(label)
+    return label
+  }
+  const first = await schedule('[E2E] Qui sera servi en premier ?')
+  const second = await schedule('[E2E] Qui est ma préférée ?')
+
+  await page.getByRole('button', { name: 'Réorganiser' }).click()
+  const order = page.getByRole('list', { name: 'Ordre de mes questions' })
+  await expect(order.getByRole('listitem')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Avancer « [E2E] Qui est ma préférée ? »' }).click()
+  await expect(order.getByRole('listitem').first()).toHaveAccessibleName(
+    `${first} : [E2E] Qui est ma préférée ?`,
+  )
+  await page.getByRole('button', { name: 'Enregistrer l’ordre' }).click()
+
+  // Enregistré en base : après rechargement, la préférée a pris la première date.
+  await page.reload()
+  const atFirst = page.getByRole('article', { name: `Question du ${first}` })
+  const atSecond = page.getByRole('article', { name: `Question du ${second}` })
+  await expect(atFirst).toContainText('[E2E] Qui est ma préférée ?')
+  await expect(atSecond).toContainText('[E2E] Qui sera servi en premier ?')
+
+  for (const item of [atFirst, atSecond]) {
+    await item.getByRole('button', { name: 'Supprimer' }).click()
+    await item.getByRole('button', { name: 'Oui, supprimer' }).click()
+    await expect(item).toHaveCount(0)
+  }
+})

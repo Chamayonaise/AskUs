@@ -6,8 +6,11 @@ import {
   fetchCurrentDay,
   fetchMyUpcoming,
   fetchTakenDates,
+  reorderMyQuestions,
+  type UpcomingQuestion,
   updateQuestionText,
 } from './api'
+import { assignDates } from './order'
 
 export const createKeys = {
   currentDay: ['current-day'] as const,
@@ -60,6 +63,26 @@ export function useUpdateQuestionText() {
 export function useDeleteQuestion() {
   const refresh = useRefreshCalendar()
   return useMutation({ mutationFn: deleteQuestion, onSettled: refresh })
+}
+
+/** Enregistre un nouvel ordre ; la liste est mise à jour tout de suite (rollback si refus). */
+export function useReorderMyQuestions() {
+  const queryClient = useQueryClient()
+  const refresh = useRefreshCalendar()
+  return useMutation({
+    mutationFn: (ordered: UpcomingQuestion[]) =>
+      reorderMyQuestions(ordered.map((question) => question.id)),
+    onMutate: async (ordered) => {
+      await queryClient.cancelQueries({ queryKey: createKeys.myUpcoming })
+      const previous = queryClient.getQueryData<UpcomingQuestion[]>(createKeys.myUpcoming)
+      queryClient.setQueryData(createKeys.myUpcoming, assignDates(ordered))
+      return { previous }
+    },
+    onError: (_error, _ordered, context) => {
+      if (context?.previous) queryClient.setQueryData(createKeys.myUpcoming, context.previous)
+    },
+    onSettled: refresh,
+  })
 }
 
 export function errorReason(error: unknown) {

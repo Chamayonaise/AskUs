@@ -467,6 +467,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      reorder_my_questions: { Args: { p_ids: string[] }; Returns: undefined }
       save_push_subscription: {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string; p_user_agent?: string }
         Returns: undefined
