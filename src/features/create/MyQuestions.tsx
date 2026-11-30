@@ -222,7 +222,12 @@ function MyQuestion({
   const update = useUpdateQuestionText()
   const remove = useDeleteQuestion()
   const reason = errorReason(update.error) ?? errorReason(remove.error)
-  const draftLength = draft.trim().length
+  const canSave = !update.isPending && draft.trim().length >= TEXT_MIN
+
+  function cancel() {
+    setEditing(false)
+    setDraft(question.text)
+  }
 
   return (
     <article
@@ -251,22 +256,36 @@ function MyQuestion({
             aria-label="Texte de la question"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
+            // Le champ apparaît après un appui sur « Modifier le texte » : on y place directement
+            // le curseur, en fin de texte.
+            autoFocus
+            onFocus={(event) => {
+              const end = event.currentTarget.value.length
+              event.currentTarget.setSelectionRange(end, end)
+            }}
+            // Application installée sur iOS : le clavier n'a pas de bouton « OK » et toucher
+            // ailleurs ne le ferme pas. La touche Entrée enregistre donc (ou ferme le clavier
+            // si le texte est trop court) au lieu d'ajouter un retour à la ligne.
+            enterKeyHint="done"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                cancel()
+                return
+              }
+              if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+              event.preventDefault()
+              if (canSave) event.currentTarget.form?.requestSubmit()
+              else event.currentTarget.blur()
+            }}
             rows={3}
             maxLength={TEXT_MAX}
             className="rounded-lg border bg-background p-2 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           />
           <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setEditing(false)
-                setDraft(question.text)
-              }}
-            >
+            <Button type="button" variant="ghost" onClick={cancel}>
               Annuler
             </Button>
-            <Button type="submit" disabled={update.isPending || draftLength < TEXT_MIN}>
+            <Button type="submit" disabled={!canSave}>
               {update.isPending ? 'Enregistrement…' : 'Enregistrer'}
             </Button>
           </div>

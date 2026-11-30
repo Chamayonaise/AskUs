@@ -129,6 +129,14 @@ function CreateForm() {
               placeholder="Qui est le plus susceptible de…"
               aria-invalid={formState.errors.text ? true : undefined}
               aria-describedby="question-text-help"
+              // Application installée sur iOS : le clavier n'a pas de bouton « OK » ; Entrée
+              // le ferme (une question tient sur une ligne).
+              enterKeyHint="done"
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+                event.preventDefault()
+                event.currentTarget.blur()
+              }}
               className="rounded-lg border bg-background p-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive"
             />
             <span id="question-text-help" className="flex justify-between text-xs">

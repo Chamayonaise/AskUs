@@ -227,6 +227,33 @@ describe('mes questions programmées', () => {
     await user.click(within(item).getByRole('button', { name: 'Oui, supprimer' }))
     expect(vi.mocked(deleteQuestion).mock.calls[0]?.[0]).toBe('mine-1')
   })
+
+  // Application installée sur iOS : pas de bouton « OK » sur le clavier, Entrée doit suffire.
+  it('le champ reçoit le focus et Entrée enregistre au lieu d’aller à la ligne', async () => {
+    const user = userEvent.setup()
+    setup()
+    const item = await screen.findByRole('article', { name: 'Question du jeudi 10 décembre' })
+
+    await user.click(within(item).getByRole('button', { name: 'Modifier le texte' }))
+    const textarea = within(item).getByRole('textbox', { name: 'Texte de la question' })
+    expect(textarea).toHaveFocus()
+    expect(textarea).toHaveAttribute('enterkeyhint', 'done')
+
+    await user.keyboard(' Vraiment ?{Enter}')
+    expect(updateQuestionText).toHaveBeenCalledWith('mine-1', 'Qui finira le gâteau ? Vraiment ?')
+  })
+
+  it('Échap annule la modification', async () => {
+    const user = userEvent.setup()
+    setup()
+    const item = await screen.findByRole('article', { name: 'Question du jeudi 10 décembre' })
+
+    await user.click(within(item).getByRole('button', { name: 'Modifier le texte' }))
+    await user.keyboard(' Brouillon{Escape}')
+    expect(within(item).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(item).toHaveTextContent('Qui finira le gâteau ?')
+    expect(updateQuestionText).not.toHaveBeenCalled()
+  })
 })
 
 describe('réorganiser mes questions', () => {
