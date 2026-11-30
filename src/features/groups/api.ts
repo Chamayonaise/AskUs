@@ -41,9 +41,15 @@ export async function switchGroup(groupId: string): Promise<void> {
   if (error) throw failure(error)
 }
 
-/** (admin) Crée un groupe avec moi comme admin ; il devient mon groupe actif. */
-export async function createGroup(name: string): Promise<string> {
-  const { data, error } = await supabase.rpc('admin_create_group', { p_name: name.trim() })
+/**
+ * (admin) Crée un groupe avec moi comme admin ; il devient mon groupe actif.
+ * `observer` : je suis le groupe sans en faire partie (invisible, je ne vote pas, je vois tout).
+ */
+export async function createGroup(name: string, observer = false): Promise<string> {
+  const { data, error } = await supabase.rpc('admin_create_group', {
+    p_name: name.trim(),
+    p_observer: observer,
+  })
   if (error) throw failure(error)
   return data
 }

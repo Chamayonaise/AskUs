@@ -39,6 +39,7 @@ export type Database = {
           group_id: string
           id: string
           is_admin: boolean
+          is_observer: boolean
           user_id: string | null
         }
         ComputedFields: never
@@ -50,6 +51,7 @@ export type Database = {
           group_id?: string
           id?: string
           is_admin?: boolean
+          is_observer?: boolean
           user_id?: string | null
         }
         Update: {
@@ -60,6 +62,7 @@ export type Database = {
           group_id?: string
           id?: string
           is_admin?: boolean
+          is_observer?: boolean
           user_id?: string | null
         }
         Relationships: []
@@ -288,7 +291,7 @@ export type Database = {
         }[]
       }
       admin_close_invitations: { Args: Record<PropertyKey, never>; Returns: number }
-      admin_create_group: { Args: { p_name: string }; Returns: string }
+      admin_create_group: { Args: { p_name: string; p_observer?: boolean }; Returns: string }
       admin_delete_fallback: { Args: { p_id: string }; Returns: undefined }
       admin_fallback_bank: {
         Args: Record<PropertyKey, never>
@@ -417,6 +420,7 @@ export type Database = {
           group_id: string
           id: string
           is_admin: boolean
+          is_observer: boolean
           user_id: string | null
         }
         SetofOptions: {

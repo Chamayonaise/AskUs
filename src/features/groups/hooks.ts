@@ -21,7 +21,8 @@ export function useSwitchGroup() {
 /** Le nouveau groupe devient le groupe actif : on recharge sur l'administration pour l'équiper. */
 export function useCreateGroup() {
   return useMutation({
-    mutationFn: (name: string) => createGroup(name),
+    mutationFn: ({ name, observer }: { name: string; observer: boolean }) =>
+      createGroup(name, observer),
     onSuccess: () => reloadApp('/admin'),
   })
 }

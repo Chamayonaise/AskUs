@@ -59,7 +59,7 @@ function MemberRow({ member, isSelf }: { member: AdminMember; isSelf: boolean })
             {member.display_name}
             {member.is_admin && (
               <span className="ml-2 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
-                admin
+                {member.is_observer ? 'observateur · invisible pour le groupe' : 'admin'}
               </span>
             )}
           </span>

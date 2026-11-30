@@ -80,6 +80,8 @@ export async function fetchMembers(): Promise<MemberSummary[]> {
   const { data, error } = await supabase
     .from('members')
     .select('id, display_name, avatar_url')
+    // Un observateur (admin qui suit le groupe sans en faire partie) n'est jamais candidat.
+    .eq('is_observer', false)
     .order('display_name')
   if (error) throw error
   return data
@@ -110,7 +112,8 @@ export type VoteChoice =
   | { kind: 'pair_free'; memberIds: [string, string] }
   | { kind: 'pair_fixed'; pairId: string }
 
-export type CastVoteError = 'already_voted' | 'question_not_found' | 'invalid_vote' | 'generic'
+export type CastVoteError =
+  'already_voted' | 'question_not_found' | 'invalid_vote' | 'observer_only' | 'generic'
 
 export class CastVoteFailure extends Error {
   readonly reason: CastVoteError
@@ -123,6 +126,7 @@ export class CastVoteFailure extends Error {
 
 const KNOWN_VOTE_ERRORS: readonly CastVoteError[] = [
   'already_voted',
+  'observer_only',
   'question_not_found',
   'invalid_vote',
 ]

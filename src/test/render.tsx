@@ -30,6 +30,7 @@ export function fakeMember(overrides: Partial<Member> = {}): Member {
     display_name: 'Alice',
     avatar_url: null,
     is_admin: false,
+    is_observer: false,
     created_at: '2026-01-01T00:00:00Z',
     ...overrides,
   }

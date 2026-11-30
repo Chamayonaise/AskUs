@@ -74,6 +74,7 @@ function CreateGroupForm() {
   const create = useCreateGroup()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
+  const [observer, setObserver] = useState(false)
   const reason = groupErrorReason(create.error)
 
   if (!open) {
@@ -89,7 +90,7 @@ function CreateGroupForm() {
       className="flex flex-col gap-2 rounded-xl border p-3"
       onSubmit={(event) => {
         event.preventDefault()
-        create.mutate(name)
+        create.mutate({ name, observer })
       }}
     >
       <p className="text-sm font-medium">Nouveau groupe d'amis</p>
@@ -106,6 +107,21 @@ function CreateGroupForm() {
         onChange={(event) => setName(event.target.value)}
         className={inputClass}
       />
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={observer}
+          onChange={(event) => setObserver(event.target.checked)}
+          className="mt-1"
+        />
+        <span>
+          Je n'en fais pas partie (observateur)
+          <span className="block text-xs text-muted-foreground">
+            Invisible pour les membres : tu n'es ni candidat ni votant, tu ne poses pas de question,
+            mais tu vois les questions et tous les votes, et tu gères le groupe.
+          </span>
+        </span>
+      </label>
       {reason && <ErrorMessage>{GROUP_ERROR_MESSAGES[reason]}</ErrorMessage>}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={() => setOpen(false)}>

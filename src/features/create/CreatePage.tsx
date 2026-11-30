@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { Controller, FormProvider, useForm, useWatch } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
+import { useCurrentMember } from '@/features/auth/useCurrentMember'
 import { useMembers } from '@/features/questions/hooks'
 import { formatQuestionDate } from '@/lib/dates'
 import type { QuestionKind } from '@/lib/results'
@@ -26,6 +27,23 @@ const KINDS: { value: QuestionKind; label: string; hint: string }[] = [
 const EMPTY: NewQuestionForm = { text: '', kind: 'single', date: '', pairs: [] }
 
 export function CreatePage() {
+  const { data: me } = useCurrentMember()
+  if (me?.is_observer) {
+    return (
+      <div className="flex flex-1 flex-col gap-3 py-4">
+        <h1 className="text-2xl font-extrabold">Créer une question</h1>
+        <p className="text-muted-foreground">
+          Tu observes ce groupe sans en faire partie : tu ne poses pas de question, ton nom
+          apparaîtrait. Tu peux corriger le calendrier et la banque de secours depuis
+          l'administration.
+        </p>
+      </div>
+    )
+  }
+  return <CreateForm />
+}
+
+function CreateForm() {
   const today = useCurrentDay()
   const members = useMembers()
   const upcoming = useMyUpcoming()

@@ -124,8 +124,26 @@ describe('administration du groupe', () => {
       'Les voisins',
     )
     await user.click(create)
-    expect(createGroup).toHaveBeenCalledWith('Les voisins')
+    expect(createGroup).toHaveBeenCalledWith('Les voisins', false)
     await vi.waitFor(() => expect(reloadApp).toHaveBeenCalledWith('/admin'))
+  })
+
+  it('crée un groupe en observateur (sans en faire partie)', async () => {
+    const user = userEvent.setup()
+    vi.mocked(createGroup).mockResolvedValue('c0000000-0000-4000-8000-000000000004')
+    setup()
+
+    const section = await screen.findByRole('region', { name: 'Groupe' })
+    await user.click(within(section).getByRole('button', { name: 'Créer un autre groupe' }))
+    await user.type(
+      within(section).getByRole('textbox', { name: 'Nom du nouveau groupe' }),
+      'Mathilde',
+    )
+    await user.click(
+      within(section).getByRole('checkbox', { name: /Je n'en fais pas partie \(observateur\)/ }),
+    )
+    await user.click(within(section).getByRole('button', { name: 'Créer le groupe' }))
+    expect(createGroup).toHaveBeenCalledWith('Mathilde', true)
   })
 
   it('nom refusé par la base : message', async () => {
@@ -141,5 +159,18 @@ describe('administration du groupe', () => {
       'Le nom du groupe doit faire entre 1 et 40 caractères.',
     )
     expect(reloadApp).not.toHaveBeenCalled()
+  })
+})
+
+describe('observateur', () => {
+  it('ne peut pas créer de question : explication à la place du formulaire', async () => {
+    renderApp('/creer', {
+      auth: signedIn(),
+      member: fakeMember({ is_admin: true, is_observer: true }),
+    })
+    expect(
+      await screen.findByText(/Tu observes ce groupe sans en faire partie/),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Programmer/ })).not.toBeInTheDocument()
   })
 })
